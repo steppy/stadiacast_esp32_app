@@ -19,6 +19,9 @@ interface EspProfileDao {
     @Query("SELECT COUNT(*) FROM esp_profiles")
     suspend fun getProfileCount(): Int
 
+    @Query("SELECT * FROM esp_profiles")
+    suspend fun getAllOnce(): List<EspProfileEntity>
+
     @Query("SELECT * FROM esp_profiles WHERE id = :id LIMIT 1")
     suspend fun getById(id: Long): EspProfileEntity?
 

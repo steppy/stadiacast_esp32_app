@@ -252,6 +252,13 @@
     <string name="dlg_bootloader_msg">Versetzt den ESP32-S3 in den ROM-Flash-Modus (zum Beenden USB-Stecker ziehen und wieder einstecken).</string>
     <string name="dlg_bootloader_confirm">Bootloader starten</string>
     <string name="dlg_usb_log_title">USB-Handshake-Protokoll</string>
+    <string name="dlg_local_ota_title">Ausgewählte Firmware flashen?</string>
+    <string name="dlg_local_ota_msg">Prüfe vor dem Flashen, ob die ausgewählte .bin-Datei genau zu deiner ESP32-S3-Board-Variante passt:</string>
+    <string name="dlg_local_ota_file_label">Datei:</string>
+    <string name="dlg_local_ota_path_label">Pfad:</string>
+    <string name="dlg_local_ota_size_fmt">Größe: %1$d KB</string>
+    <string name="dlg_local_ota_merged_warn">Achtung: Keine *-merged.bin oder fremde Dateien per OTA flashen. Wähle nur die passende stadiacast-esp32.bin für dein Board.</string>
+    <string name="dlg_local_ota_confirm">Jetzt flashen</string>
 
     <!-- Profiles Screen -->
     <string name="profiles_title">ESP32-Adapter-Profile</string>

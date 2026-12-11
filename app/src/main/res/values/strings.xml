@@ -252,6 +252,13 @@
     <string name="dlg_bootloader_msg">Puts the ESP32-S3 into ROM flash mode without pressing the B button (unplug/replug USB to exit).</string>
     <string name="dlg_bootloader_confirm">Enter Bootloader</string>
     <string name="dlg_usb_log_title">USB Handshake Log</string>
+    <string name="dlg_local_ota_title">Flash Selected Firmware?</string>
+    <string name="dlg_local_ota_msg">Verify that the selected .bin file matches your exact ESP32-S3 board variant before flashing:</string>
+    <string name="dlg_local_ota_file_label">File:</string>
+    <string name="dlg_local_ota_path_label">Path:</string>
+    <string name="dlg_local_ota_size_fmt">Size: %1$d KB</string>
+    <string name="dlg_local_ota_merged_warn">Warning: Do NOT flash *-merged.bin or non-.bin files via OTA. Select only the board-specific stadiacast-esp32.bin.</string>
+    <string name="dlg_local_ota_confirm">Flash Firmware</string>
 
     <!-- Profiles Screen -->
     <string name="profiles_title">ESP32 Adapter Profiles</string>

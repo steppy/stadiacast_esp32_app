@@ -1,5 +1,9 @@
 package com.example
 
+import com.example.data.local.EspProfileDao
+import com.example.data.local.EspProfileEntity
+import com.example.data.local.EspProfileRepository
+import com.example.data.local.PassphraseCipher
 import com.example.data.model.ControllerInputSnapshot
 import com.example.data.model.SettingsDraft
 import com.example.data.model.StadiacastLinks
@@ -11,6 +15,11 @@ import com.example.ui.StadiaBridgeUiState
 import com.example.ui.StadiaBridgeViewModel
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -139,5 +148,73 @@ class StadiacastModelsTest {
         assertFalse(defaultState.newerFirmwareWarningDisabled)
         assertEquals(listOf(CockpitTab.COCKPIT, CockpitTab.KONFIGURATION, CockpitTab.HELP), CockpitTab.entries)
         assertEquals(20, StadiaBridgeViewModel.SOFTAP_RECONNECT_TIMEOUT_SEC)
+    }
+
+    @Test
+    fun `repository encrypts passphrases at rest and migrates legacy plaintext entries`() = runBlocking {
+        val rows = MutableStateFlow(
+            listOf(
+                EspProfileEntity(
+                    id = 1L,
+                    name = "Legacy Adapter",
+                    apSsid = "STADIA_ESP32",
+                    apPassphrase = "legacy-plain-password",
+                    isActive = true,
+                )
+            )
+        )
+        val fakeDao = object : EspProfileDao {
+            override fun observeAllProfiles(): Flow<List<EspProfileEntity>> = rows
+            override fun observeActiveProfile(): Flow<EspProfileEntity?> =
+                rows.map { list -> list.firstOrNull { it.isActive } }
+            override suspend fun getProfileCount(): Int = rows.value.size
+            override suspend fun getAllOnce(): List<EspProfileEntity> = rows.value
+            override suspend fun getById(id: Long): EspProfileEntity? = rows.value.firstOrNull { it.id == id }
+            override suspend fun insert(profile: EspProfileEntity): Long {
+                val nextId = (rows.value.maxOfOrNull { it.id } ?: 0L) + 1L
+                rows.value = rows.value + profile.copy(id = nextId)
+                return nextId
+            }
+            override suspend fun update(profile: EspProfileEntity) {
+                rows.value = rows.value.map { if (it.id == profile.id) profile else it }
+            }
+            override suspend fun clearActiveFlags() {
+                rows.value = rows.value.map { it.copy(isActive = false) }
+            }
+            override suspend fun markActive(id: Long) {
+                rows.value = rows.value.map { if (it.id == id) it.copy(isActive = true) else it }
+            }
+            override suspend fun deleteById(id: Long) {
+                rows.value = rows.value.filterNot { it.id == id }
+            }
+            override suspend fun updateSyncSnapshot(
+                id: Long,
+                statusJson: String,
+                syncEpochMs: Long,
+                durationMs: Long,
+                viaLan: Boolean,
+            ) = Unit
+            override suspend fun updateUsbLog(id: Long, usbLogJson: String) = Unit
+        }
+        val testCipher = object : PassphraseCipher {
+            override fun encrypt(plaintext: String): String =
+                if (plaintext.isEmpty() || plaintext.startsWith(PassphraseCipher.ENC_PREFIX)) plaintext
+                else "${PassphraseCipher.ENC_PREFIX}${plaintext.reversed()}"
+            override fun decrypt(stored: String): String =
+                if (stored.startsWith(PassphraseCipher.ENC_PREFIX)) stored.removePrefix(PassphraseCipher.ENC_PREFIX).reversed()
+                else stored
+        }
+
+        val repo = EspProfileRepository(fakeDao, moshi, testCipher)
+        repo.ensureSeeded()
+
+        // Stored DB value must now be encrypted while Flow exposes decrypted plaintext for Wi-Fi connection
+        assertTrue(rows.value.first().apPassphrase.startsWith(PassphraseCipher.ENC_PREFIX))
+        assertEquals("legacy-plain-password", repo.activeProfile.first()?.apPassphrase)
+
+        val updated = repo.updateSoftApCredentials(1L, "STADIA_NEW", "new-secret-pass")
+        assertEquals("new-secret-pass", updated?.apPassphrase)
+        assertTrue(rows.value.first().apPassphrase.startsWith(PassphraseCipher.ENC_PREFIX))
+        assertFalse(rows.value.first().apPassphrase.contains("new-secret-pass"))
     }
 }

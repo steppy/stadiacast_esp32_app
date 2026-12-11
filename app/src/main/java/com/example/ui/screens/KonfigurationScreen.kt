@@ -1,7 +1,9 @@
 package com.example.ui.screens
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -37,6 +39,7 @@ import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -79,6 +82,7 @@ import com.example.ui.StadiaBridgeUiState
 import com.example.ui.components.CockpitCard
 import com.example.ui.components.ConfirmActionDialog
 import com.example.ui.components.SectionHeader
+import com.example.ui.theme.CarbonSurface
 import com.example.ui.theme.CarbonSurfaceHigh
 import com.example.ui.theme.HairlineBorder
 import com.example.ui.theme.MonoDataStyle
@@ -89,6 +93,7 @@ import com.example.ui.theme.StadiaCoral
 import com.example.ui.theme.StatusAmber
 import com.example.ui.theme.StatusAmberBg
 import com.example.ui.theme.StatusDanger
+import com.example.ui.theme.StatusDangerBg
 import com.example.ui.theme.StatusEmerald
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
@@ -100,6 +105,13 @@ private enum class PendingConfirmAction {
     REBOOT_NORMAL,
     REBOOT_BOOTLOADER,
 }
+
+private data class PendingOtaFile(
+    val uri: Uri,
+    val displayName: String,
+    val displayPath: String,
+    val sizeBytes: Long?,
+)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -128,6 +140,7 @@ fun KonfigurationScreen(
     val context = LocalContext.current
     val noBrowserMsg = stringResource(R.string.msg_no_browser)
     var confirmAction by remember { mutableStateOf<PendingConfirmAction?>(null) }
+    var pendingOtaFile by remember { mutableStateOf<PendingOtaFile?>(null) }
     var showStaPass by remember { mutableStateOf(false) }
     var showApPass by remember { mutableStateOf(false) }
     var customLedExpanded by remember(state.draft.ledType, state.draft.ledGpio) {
@@ -141,7 +154,7 @@ fun KonfigurationScreen(
         contract = ActivityResultContracts.OpenDocument(),
         onResult = { uri ->
             if (uri != null) {
-                onUploadOtaBinary(uri)
+                pendingOtaFile = resolveSelectedOtaFile(context, uri)
             }
         },
     )
@@ -574,6 +587,62 @@ fun KonfigurationScreen(
                 }
             }
 
+            // Local Binary OTA Upload (kept right below the firmware website download link)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(ObsidianBg)
+                    .border(1.dp, HairlineBorder, RoundedCornerShape(10.dp))
+                    .padding(12.dp),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(R.string.cfg_local_ota_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = TextPrimary,
+                    )
+                    Text(
+                        text = stringResource(R.string.cfg_local_ota_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary,
+                    )
+                    if (state.otaProgress != null) {
+                        val pct = (state.otaProgress * 100).toInt()
+                        LinearProgressIndicator(
+                            progress = { state.otaProgress },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(8.dp)
+                                .clip(RoundedCornerShape(99.dp)),
+                            color = StadiaCoral,
+                            trackColor = CarbonSurfaceHigh,
+                        )
+                        Text(
+                            text = stringResource(R.string.cfg_local_ota_progress_fmt, pct),
+                            style = MonoDataStyle,
+                            color = SignalCyan,
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = { otaFileLauncher.launch(arrayOf("*/*")) },
+                        enabled = !state.isBusy,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("pick_ota_bin_button"),
+                    ) {
+                        Icon(
+                            Icons.Default.UploadFile,
+                            contentDescription = stringResource(R.string.cfg_local_ota_pick_btn),
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.cfg_local_ota_pick_btn))
+                    }
+                }
+            }
+
             OutlinedTextField(
                 value = state.draft.staSsid,
                 onValueChange = { valStr -> onUpdateDraft { it.copy(staSsid = valStr.take(32)) } },
@@ -641,62 +710,6 @@ fun KonfigurationScreen(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(stringResource(R.string.cfg_sta_ota_btn))
-                }
-            }
-
-            // Local Binary OTA Upload
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(ObsidianBg)
-                    .border(1.dp, HairlineBorder, RoundedCornerShape(10.dp))
-                    .padding(12.dp),
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = stringResource(R.string.cfg_local_ota_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = TextPrimary,
-                    )
-                    Text(
-                        text = stringResource(R.string.cfg_local_ota_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary,
-                    )
-                    if (state.otaProgress != null) {
-                        val pct = (state.otaProgress * 100).toInt()
-                        LinearProgressIndicator(
-                            progress = { state.otaProgress },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(8.dp)
-                                .clip(RoundedCornerShape(99.dp)),
-                            color = StadiaCoral,
-                            trackColor = CarbonSurfaceHigh,
-                        )
-                        Text(
-                            text = stringResource(R.string.cfg_local_ota_progress_fmt, pct),
-                            style = MonoDataStyle,
-                            color = SignalCyan,
-                        )
-                    }
-                    OutlinedButton(
-                        onClick = { otaFileLauncher.launch(arrayOf("*/*")) },
-                        enabled = !state.isBusy,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .testTag("pick_ota_bin_button"),
-                    ) {
-                        Icon(
-                            Icons.Default.UploadFile,
-                            contentDescription = stringResource(R.string.cfg_local_ota_pick_btn),
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(R.string.cfg_local_ota_pick_btn))
-                    }
                 }
             }
         }
@@ -864,6 +877,165 @@ fun KonfigurationScreen(
         )
         null -> Unit
     }
+
+    pendingOtaFile?.let { selected ->
+        LocalOtaConfirmDialog(
+            file = selected,
+            onConfirm = {
+                val uri = selected.uri
+                pendingOtaFile = null
+                onUploadOtaBinary(uri)
+            },
+            onDismiss = { pendingOtaFile = null },
+        )
+    }
+}
+
+@Composable
+private fun LocalOtaConfirmDialog(
+    file: PendingOtaFile,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    BackHandler(onBack = onDismiss)
+    val suspiciousFile = file.displayName.contains("merged", ignoreCase = true) ||
+        !file.displayName.endsWith(".bin", ignoreCase = true)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = CarbonSurface,
+        titleContentColor = TextPrimary,
+        textContentColor = TextSecondary,
+        title = {
+            Text(
+                text = stringResource(R.string.dlg_local_ota_title),
+                style = MaterialTheme.typography.titleLarge,
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = stringResource(R.string.dlg_local_ota_msg),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary,
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(ObsidianBg)
+                        .border(1.dp, HairlineBorder, RoundedCornerShape(10.dp))
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = "${stringResource(R.string.dlg_local_ota_file_label)} ${file.displayName}",
+                        style = MonoDataStyle,
+                        color = SignalCyan,
+                    )
+                    Text(
+                        text = "${stringResource(R.string.dlg_local_ota_path_label)} ${file.displayPath}",
+                        style = MonoDataStyle,
+                        color = TextPrimary,
+                    )
+                    file.sizeBytes?.let { bytes ->
+                        val sizeKb = (bytes / 1024L).toInt().coerceAtLeast(1)
+                        Text(
+                            text = stringResource(R.string.dlg_local_ota_size_fmt, sizeKb),
+                            style = MonoDataStyle,
+                            color = TextSecondary,
+                        )
+                    }
+                }
+                if (suspiciousFile) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(StatusDangerBg)
+                            .border(1.dp, StatusDanger.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
+                            .padding(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Warning,
+                            contentDescription = stringResource(R.string.dlg_local_ota_merged_warn),
+                            tint = StatusDanger,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.dlg_local_ota_merged_warn),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextPrimary,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                colors = ButtonDefaults.buttonColors(containerColor = StadiaCoral),
+                modifier = Modifier.testTag("confirm_local_ota_flash_button"),
+            ) {
+                Text(stringResource(R.string.dlg_local_ota_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("cancel_local_ota_flash_button"),
+            ) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+private fun resolveSelectedOtaFile(context: Context, uri: Uri): PendingOtaFile {
+    var displayName: String? = null
+    var sizeBytes: Long? = null
+
+    runCatching {
+        context.contentResolver.query(
+            uri,
+            arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
+            null,
+            null,
+            null,
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (nameIdx >= 0) displayName = cursor.getString(nameIdx)
+                val sizeIdx = cursor.getColumnIndex(OpenableColumns.SIZE)
+                if (sizeIdx >= 0 && !cursor.isNull(sizeIdx)) sizeBytes = cursor.getLong(sizeIdx)
+            }
+        }
+    }
+
+    val decodedPath = when (uri.scheme) {
+        "file" -> uri.path ?: uri.toString()
+        else -> {
+            val rawPath = Uri.decode(uri.path ?: uri.toString())
+            val afterDoc = rawPath.substringAfter("/document/", "")
+            when {
+                afterDoc.isNotBlank() -> afterDoc
+                rawPath.isNotBlank() -> rawPath
+                else -> Uri.decode(uri.toString())
+            }
+        }
+    }
+
+    val resolvedName = displayName?.takeIf { it.isNotBlank() }
+        ?: decodedPath.substringAfterLast('/').substringAfterLast(':').ifBlank { "firmware.bin" }
+
+    return PendingOtaFile(
+        uri = uri,
+        displayName = resolvedName,
+        displayPath = decodedPath,
+        sizeBytes = sizeBytes,
+    )
 }
 
 @Composable

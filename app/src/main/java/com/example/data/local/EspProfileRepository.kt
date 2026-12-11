@@ -4,15 +4,20 @@ import com.example.data.model.StadiacastStatus
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 class EspProfileRepository(
     private val dao: EspProfileDao,
     val moshi: Moshi = Moshi.Builder().addLast(KotlinJsonAdapterFactory()).build(),
+    private val passphraseCipher: PassphraseCipher = AndroidKeystorePassphraseCipher(),
 ) {
     private val statusAdapter = moshi.adapter(StadiacastStatus::class.java)
 
     val profiles: Flow<List<EspProfileEntity>> = dao.observeAllProfiles()
+        .map { list -> list.map { it.withDecryptedPassphrase() } }
+
     val activeProfile: Flow<EspProfileEntity?> = dao.observeActiveProfile()
+        .map { it?.withDecryptedPassphrase() }
 
     suspend fun ensureSeeded() {
         if (dao.getProfileCount() == 0) {
@@ -23,16 +28,25 @@ class EspProfileRepository(
                     apPassphrase = "stadiacast",
                     baseUrl = "http://192.168.4.1",
                     isActive = true,
-                )
+                ).withEncryptedPassphrase()
             )
+            return
+        }
+
+        // Migrate any pre-existing plaintext passphrases to Keystore-encrypted storage
+        dao.getAllOnce().forEach { stored ->
+            if (stored.apPassphrase.isNotEmpty() && !stored.apPassphrase.startsWith(PassphraseCipher.ENC_PREFIX)) {
+                dao.update(stored.withEncryptedPassphrase())
+            }
         }
     }
 
     suspend fun saveProfile(profile: EspProfileEntity, activate: Boolean = false): Long {
+        val encrypted = profile.withEncryptedPassphrase()
         val id = if (profile.id == 0L) {
-            dao.insert(profile.copy(isActive = activate))
+            dao.insert(encrypted.copy(isActive = activate))
         } else {
-            dao.update(profile)
+            dao.update(encrypted)
             profile.id
         }
         if (activate) {
@@ -55,7 +69,7 @@ class EspProfileRepository(
             lastSyncEpochMs = null,
             lastSyncDurationMs = null,
             lastSyncViaLan = false,
-        )
+        ).withEncryptedPassphrase()
         return dao.insert(copy)
     }
 
@@ -92,20 +106,21 @@ class EspProfileRepository(
         dao.updateUsbLog(profileId, rawLog)
     }
 
-    suspend fun getProfileById(profileId: Long): EspProfileEntity? = dao.getById(profileId)
+    suspend fun getProfileById(profileId: Long): EspProfileEntity? =
+        dao.getById(profileId)?.withDecryptedPassphrase()
 
     suspend fun updateSoftApCredentials(
         profileId: Long,
         newSsid: String,
         newPassphrase: String?,
     ): EspProfileEntity? {
-        val existing = dao.getById(profileId) ?: return null
-        val updated = existing.copy(
+        val existing = dao.getById(profileId)?.withDecryptedPassphrase() ?: return null
+        val updatedPlain = existing.copy(
             apSsid = newSsid.ifBlank { existing.apSsid },
             apPassphrase = if (!newPassphrase.isNullOrBlank()) newPassphrase else existing.apPassphrase,
         )
-        dao.update(updated)
-        return updated
+        dao.update(updatedPlain.withEncryptedPassphrase())
+        return updatedPlain
     }
 
     suspend fun updateTargetCredentials(
@@ -116,17 +131,23 @@ class EspProfileRepository(
         lanUrl: String,
     ) {
         val existing = dao.getById(profileId) ?: return
-        val updated = existing.copy(
+        val updatedPlain = existing.copy(
             apSsid = targetSsid.trim().ifBlank { "STADIA_ESP32" },
             apPassphrase = targetPassphrase,
             apBssid = targetBssid.trim(),
             lanUrl = lanUrl.trim(),
         )
-        dao.update(updated)
+        dao.update(updatedPlain.withEncryptedPassphrase())
     }
 
     fun parseCachedStatus(json: String?): StadiacastStatus? {
         if (json.isNullOrBlank()) return null
         return runCatching { statusAdapter.fromJson(json) }.getOrNull()
     }
+
+    private fun EspProfileEntity.withEncryptedPassphrase(): EspProfileEntity =
+        copy(apPassphrase = passphraseCipher.encrypt(apPassphrase))
+
+    private fun EspProfileEntity.withDecryptedPassphrase(): EspProfileEntity =
+        copy(apPassphrase = passphraseCipher.decrypt(apPassphrase))
 }
