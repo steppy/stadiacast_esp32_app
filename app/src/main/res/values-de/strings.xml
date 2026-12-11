@@ -4,10 +4,12 @@
     <!-- Navigation Tabs -->
     <string name="tab_cockpit">Cockpit</string>
     <string name="tab_config">Konfiguration</string>
-    <string name="tab_profiles">Profile</string>
     <string name="tab_help">Hilfe</string>
 
-    <!-- Top Bar Badges -->
+    <!-- Top Bar Mode & Badges -->
+    <string name="mode_simple">Einfach</string>
+    <string name="mode_advanced">Erweitert</string>
+    <string name="cd_toggle_mode">Zwischen Einfach- und Erweitert-Modus wechseln</string>
     <string name="badge_live_25hz">Live 25Hz</string>
     <string name="badge_dual_sta">Dual-STA</string>
     <string name="badge_burst_sync">Burst-Sync</string>
@@ -34,20 +36,25 @@
     <string name="cd_dismiss_notice">Hinweis schließen</string>
     <string name="cd_show_password">Passwort anzeigen</string>
 
+    <!-- Unified Adapter Control Bar & Switcher -->
+    <string name="adapter_bar_synced_fmt">Synchronisiert • %1$s (%2$s)</string>
+    <string name="adapter_bar_not_synced">Noch nicht synchronisiert • Aktualisieren tippen</string>
+    <string name="adapter_bar_target_fmt">SSID: %1$s • %2$s</string>
+    <string name="cd_switch_adapter">ESP32 Adapter wechseln oder konfigurieren</string>
+    <string name="cd_refresh_sync">ESP32 Adapter verbinden und synchronisieren</string>
+    <string name="switcher_title">ESP32 Adapter</string>
+    <string name="switcher_sub_simple">Tippe auf ein gespeichertes Profil, um den Adapter sofort zu wechseln.</string>
+    <string name="switcher_sub_advanced">Zwischen gespeicherten Adaptern wechseln oder Profile anlegen, bearbeiten, kopieren und löschen.</string>
+    <string name="switcher_simple_hint">Einfach-Modus: Wechsle oben auf „Erweitert“, um Profile anzulegen oder zu bearbeiten.</string>
+
     <!-- Cockpit Screen -->
-    <string name="cockpit_switch_adapter_label">ESP32 Adapter wechseln</string>
     <string name="cockpit_dual_sta_pill">Dual-STA aktiv • kein Abbruch</string>
     <string name="cockpit_burst_pill">Burst-Sync • Heim-WLAN geschont</string>
     <string name="cockpit_legacy_pill">Android &lt;10 • Manuelles WLAN</string>
-    <string name="cockpit_target_wifi_fmt">Ziel-WLAN: %1$s  •  %2$s</string>
-    <string name="cockpit_target_lan_suffix"> (LAN: %1$s)</string>
-    <string name="cockpit_last_sync_fmt">Letzter Abgleich: %1$s (%2$s über %3$s)</string>
     <string name="cockpit_route_lan">Heim-WLAN</string>
     <string name="cockpit_route_burst">Burst-Sync</string>
-    <string name="cockpit_no_sync_yet">Noch kein Abgleich gespeichert</string>
-    <string name="cockpit_btn_sync_now">Status per Burst-Sync laden</string>
-    <string name="cockpit_btn_edit_connection">Verbindungsdaten</string>
-    <string name="cockpit_sync_help_hint">Burst-Sync verbindet kurz mit der oben eingestellten Ziel-SSID samt Passwort, liest oder schreibt Einstellungen und gibt dein Heim-WLAN sofort wieder frei.</string>
+    <string name="cockpit_ping_title">Controller-Ping</string>
+    <string name="cockpit_ping_sub">Sendet einen kurzen Rumble-Impuls, um den verbundenen Controller zu testen.</string>
 
     <!-- Telemetry -->
     <string name="telemetry_title">ESP32 Adapter-Telemetrie</string>
@@ -57,7 +64,7 @@
     <string name="telemetry_connected_multi_fmt">%1$d / %2$d Controller verbunden</string>
     <string name="telemetry_connected_single">Controller verbunden</string>
     <string name="telemetry_waiting_controller">Warte auf Controller</string>
-    <string name="telemetry_empty_body">Tippe oben auf „Status per Burst-Sync laden“, um Akku, USB-Modus, Mikrofon, Speicher und BLE-Status direkt vom ESP32 Adapter auszulesen. Danach bleibt dein normales WLAN sofort wieder frei.</string>
+    <string name="telemetry_empty_body">Tippe oben auf den Aktualisieren-Button, um Akku, USB-Modus, Mikrofon und Controller-Status direkt vom ESP32 Adapter auszulesen. Danach bleibt dein normales WLAN sofort wieder frei.</string>
     <string name="stat_battery">Akku</string>
     <string name="stat_waiting">Wartet…</string>
     <string name="stat_usb_mode">USB-Modus</string>
@@ -136,16 +143,20 @@
     <string name="batch_direct_desc">Ändere beliebige Parameter unten und sende sie gebündelt per Burst-Sync an %1$s.</string>
     <string name="batch_send_btn">Per Burst-Sync senden</string>
 
+    <string name="cfg_simple_title">Grundeinstellungen</string>
+    <string name="cfg_simple_sub">USB-Kompatibilität, Spieleranzahl und Stick-Totzone</string>
     <string name="cfg_gamepad_title">Gamepad &amp; Audio</string>
     <string name="cfg_gamepad_sub">USB-Emulation, Spieler-Slots, Mikrofon, Deadzone, TX-Leistung &amp; Status-LED</string>
     <string name="cfg_usb_mode_label">USB-Modus</string>
     <string name="cfg_usb_mode_apply">USB-Modus wechseln &amp; neu starten</string>
-    <string name="cfg_players_label">Spieler-Anzahl (Co-Op EXP)</string>
+    <string name="cfg_players_label">Spieleranzahl</string>
+    <string name="cfg_players_audio_hint">Hinweis zum Audio-Anschluss: Nur der 1-Spieler-Modus unterstützt den integrierten 3,5-mm-Kopfhörer- und Mikrofon-Anschluss. Ab 2 Spielern ist USB-Audio deaktiviert.</string>
     <string name="cfg_players_apply">Spielerzahl übernehmen &amp; neu starten</string>
     <string name="cfg_mic_mute_title">Mikrofon stummschalten</string>
     <string name="cfg_mic_mute_sub">Wird im Burst-Sync-Batch übertragen</string>
     <string name="cfg_mic_gain_label">Mikrofon-Verstärkung (Gain)</string>
     <string name="cfg_deadzone_label">Stick-Totzone (Deadzone)</string>
+    <string name="cfg_deadzone_save_btn">Totzone speichern</string>
     <string name="cfg_tx_power_label">WLAN-Sendeleistung</string>
     <string name="cfg_led_preset_label">Status-LED (Board-Vorlage)</string>
     <string name="cfg_led_custom_item">Benutzerdefinierter Pin / Typ…</string>
@@ -315,6 +326,12 @@
     <string name="msg_usb_mode_saved">USB-Modus gespeichert (ESP32 Adapter startet neu)</string>
     <string name="msg_players_saved_fmt">%1$dP-Modus gespeichert (ESP32 Adapter startet neu)</string>
     <string name="msg_sta_saved">Heim-WLAN &amp; OTA-URL gespeichert</string>
+    <string name="msg_deadzone_saved">Stick-Totzone gespeichert</string>
+    <string name="softap_reconnect_title">ESP32-Adapter-WLAN wird aktualisiert…</string>
+    <string name="softap_reconnect_body_fmt">Suche Adapter unter „%1$s“ und prüfe Sync (%2$d s / %3$d s)…</string>
+    <string name="msg_softap_reconnected_fmt">ESP32 Adapter unter „%1$s“ synchronisiert</string>
+    <string name="msg_softap_reconnect_timeout_fmt">Zeitüberschreitung nach %2$d s: ESP32 Adapter unter „%1$s“ nicht erreichbar.</string>
+    <string name="msg_softap_reconnect_timeout_detail">Die neuen WLAN-Daten wurden gesendet und im Profil gespeichert. Prüfe den Neustart des Adapters und tippe oben auf Aktualisieren.</string>
     <string name="msg_softap_saved">ESP32-Adapter-WLAN gespeichert &amp; Profil aktualisiert</string>
     <string name="msg_softap_saved_detail_fmt">ESP32 Adapter startet mit SSID „%1$s“ neu.</string>
     <string name="msg_softap_reset">WLAN des ESP32 Adapters auf STADIA_ESP32 zurückgesetzt</string>

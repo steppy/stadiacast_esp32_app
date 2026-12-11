@@ -6,6 +6,9 @@ import com.example.data.model.StadiacastStatus
 import com.example.network.GitHubFirmwareClient
 import com.example.network.GitHubReleaseDto
 import com.example.network.StadiacastApiClient
+import com.example.ui.CockpitTab
+import com.example.ui.StadiaBridgeUiState
+import com.example.ui.StadiaBridgeViewModel
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import org.junit.Assert.assertEquals
@@ -134,5 +137,13 @@ class StadiacastModelsTest {
         assertTrue(GitHubFirmwareClient.isNewerVersion(null, "v1.9.0"))
         assertFalse(GitHubFirmwareClient.isNewerVersion("1.9.0", "v1.9.0"))
         assertFalse(GitHubFirmwareClient.isNewerVersion("1.9.2", "v1.9.0"))
+    }
+
+    @Test
+    fun `default ui state starts in simple mode with three tabs and 20s softap timeout`() {
+        val defaultState = StadiaBridgeUiState()
+        assertFalse(defaultState.isAdvancedMode)
+        assertEquals(listOf(CockpitTab.COCKPIT, CockpitTab.KONFIGURATION, CockpitTab.HELP), CockpitTab.entries)
+        assertEquals(20, StadiaBridgeViewModel.SOFTAP_RECONNECT_TIMEOUT_SEC)
     }
 }

@@ -27,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.Headset
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Save
@@ -72,10 +73,8 @@ import com.example.data.model.SettingsDraft
 import com.example.data.model.StadiacastCatalog
 import com.example.network.GitHubFirmwareClient
 import com.example.ui.StadiaBridgeUiState
-import com.example.ui.components.BurstSyncBanner
 import com.example.ui.components.CockpitCard
 import com.example.ui.components.ConfirmActionDialog
-import com.example.ui.components.FeedbackBannerCard
 import com.example.ui.components.SectionHeader
 import com.example.ui.theme.CarbonSurfaceHigh
 import com.example.ui.theme.HairlineBorder
@@ -105,6 +104,7 @@ fun KonfigurationScreen(
     state: StadiaBridgeUiState,
     onUpdateDraft: ((SettingsDraft) -> SettingsDraft) -> Unit,
     onSaveLiveBatch: () -> Unit,
+    onSaveSimpleDeadzone: () -> Unit,
     onDiscardDraft: () -> Unit,
     onApplyUsbModeAndReboot: () -> Unit,
     onApplyPlayersAndReboot: () -> Unit,
@@ -119,7 +119,6 @@ fun KonfigurationScreen(
     onResetSoftAp: () -> Unit,
     onReboot: (Boolean) -> Unit,
     onOpenUsbLog: () -> Unit,
-    onDismissFeedback: () -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -154,11 +153,8 @@ fun KonfigurationScreen(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BurstSyncBanner(phase = state.burstPhase)
-        FeedbackBannerCard(banner = state.feedback, onDismiss = onDismissFeedback)
-
-        // Sticky/top Batch Send Card for Live Parameters
-        AnimatedVisibility(visible = hasPendingBatch || state.cachedStatus == null) {
+        // Sticky/top Batch Send Card for Live Parameters (Advanced Mode only)
+        AnimatedVisibility(visible = state.isAdvancedMode && (hasPendingBatch || state.cachedStatus == null)) {
             CockpitCard(
                 containerColor = if (hasPendingBatch) StatusAmberBg else CarbonSurfaceHigh,
                 borderColor = if (hasPendingBatch) StatusAmber.copy(alpha = 0.6f) else HairlineBorder,
@@ -220,11 +216,15 @@ fun KonfigurationScreen(
             }
         }
 
-        // 1. Gamepad & Audio Card
+        // 1. Basic / Gamepad & Audio Card (Simple shows USB Mode, Players + Audio Hint, Deadzone)
         CockpitCard {
             SectionHeader(
-                title = stringResource(R.string.cfg_gamepad_title),
-                subtitle = stringResource(R.string.cfg_gamepad_sub),
+                title = stringResource(
+                    if (state.isAdvancedMode) R.string.cfg_gamepad_title else R.string.cfg_simple_title
+                ),
+                subtitle = stringResource(
+                    if (state.isAdvancedMode) R.string.cfg_gamepad_sub else R.string.cfg_simple_sub
+                ),
             )
 
             val usbModeLabels = StadiacastCatalog.usbModes.map { it.value to resolveOptionLabel(it) }
@@ -260,6 +260,39 @@ fun KonfigurationScreen(
                 onSelect = { players -> onUpdateDraft { it.copy(maxPlayers = players) } },
                 testTag = "players_dropdown",
             )
+
+            // Explicit hint that only 1-Player mode supports the integrated 3.5 mm audio jack
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (state.draft.maxPlayers > 1) StatusAmberBg else SignalCyanDim)
+                    .border(
+                        width = 1.dp,
+                        color = if (state.draft.maxPlayers > 1) {
+                            StatusAmber.copy(alpha = 0.45f)
+                        } else {
+                            SignalCyan.copy(alpha = 0.35f)
+                        },
+                        shape = RoundedCornerShape(10.dp),
+                    )
+                    .padding(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Headset,
+                    contentDescription = stringResource(R.string.stat_headset),
+                    tint = if (state.draft.maxPlayers > 1) StatusAmber else SignalCyan,
+                    modifier = Modifier.size(18.dp),
+                )
+                Text(
+                    text = stringResource(R.string.cfg_players_audio_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextPrimary,
+                )
+            }
+
             OutlinedButton(
                 onClick = onApplyPlayersAndReboot,
                 enabled = !state.isBusy,
@@ -271,39 +304,41 @@ fun KonfigurationScreen(
                 Text(stringResource(R.string.cfg_players_apply))
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.cfg_mic_mute_title), style = MaterialTheme.typography.bodyLarge, color = TextPrimary)
-                    Text(stringResource(R.string.cfg_mic_mute_sub), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-                }
-                Switch(
-                    checked = state.draft.micMuted,
-                    onCheckedChange = { checked -> onUpdateDraft { it.copy(micMuted = checked) } },
-                    colors = SwitchDefaults.colors(checkedThumbColor = StadiaCoral),
-                    modifier = Modifier.testTag("mic_mute_switch"),
-                )
-            }
-
-            Text(stringResource(R.string.cfg_mic_gain_label), style = MaterialTheme.typography.labelLarge, color = TextSecondary)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                StadiacastCatalog.micGains.forEach { gain ->
-                    FilterChip(
-                        selected = state.draft.micGainQ8 == gain.value,
-                        onClick = { onUpdateDraft { it.copy(micGainQ8 = gain.value) } },
-                        label = { Text(resolveOptionLabel(gain)) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = SignalCyanDim,
-                            selectedLabelColor = SignalCyan,
-                        ),
-                        modifier = Modifier.testTag("mic_gain_${gain.value}_chip"),
+            if (state.isAdvancedMode) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.cfg_mic_mute_title), style = MaterialTheme.typography.bodyLarge, color = TextPrimary)
+                        Text(stringResource(R.string.cfg_mic_mute_sub), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                    }
+                    Switch(
+                        checked = state.draft.micMuted,
+                        onCheckedChange = { checked -> onUpdateDraft { it.copy(micMuted = checked) } },
+                        colors = SwitchDefaults.colors(checkedThumbColor = StadiaCoral),
+                        modifier = Modifier.testTag("mic_mute_switch"),
                     )
+                }
+
+                Text(stringResource(R.string.cfg_mic_gain_label), style = MaterialTheme.typography.labelLarge, color = TextSecondary)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    StadiacastCatalog.micGains.forEach { gain ->
+                        FilterChip(
+                            selected = state.draft.micGainQ8 == gain.value,
+                            onClick = { onUpdateDraft { it.copy(micGainQ8 = gain.value) } },
+                            label = { Text(resolveOptionLabel(gain)) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = SignalCyanDim,
+                                selectedLabelColor = SignalCyan,
+                            ),
+                            modifier = Modifier.testTag("mic_gain_${gain.value}_chip"),
+                        )
+                    }
                 }
             }
 
@@ -326,86 +361,106 @@ fun KonfigurationScreen(
                 }
             }
 
-            Text(stringResource(R.string.cfg_tx_power_label), style = MaterialTheme.typography.labelLarge, color = TextSecondary)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                StadiacastCatalog.wifiTxPowers.forEach { tx ->
-                    FilterChip(
-                        selected = state.draft.wifiTxQdbm == tx.value,
-                        onClick = { onUpdateDraft { it.copy(wifiTxQdbm = tx.value) } },
-                        label = { Text(resolveOptionLabel(tx)) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = SignalCyanDim,
-                            selectedLabelColor = SignalCyan,
-                        ),
-                        modifier = Modifier.testTag("wifi_tx_${tx.value}_chip"),
+            if (!state.isAdvancedMode) {
+                Button(
+                    onClick = onSaveSimpleDeadzone,
+                    enabled = !state.isBusy,
+                    colors = ButtonDefaults.buttonColors(containerColor = StadiaCoral),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("save_simple_deadzone_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Save,
+                        contentDescription = stringResource(R.string.cfg_deadzone_save_btn),
+                        modifier = Modifier.size(18.dp),
                     )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(stringResource(R.string.cfg_deadzone_save_btn))
                 }
-            }
-
-            val currentPreset = StadiacastCatalog.ledPresets.firstOrNull {
-                it.type == state.draft.ledType && it.gpio == state.draft.ledGpio
-            }
-            val ledOptions = StadiacastCatalog.ledPresets.mapIndexed { index, preset ->
-                index to stringResource(preset.labelRes)
-            } + (-1 to stringResource(R.string.cfg_led_custom_item))
-
-            DropdownSelectorField(
-                label = stringResource(R.string.cfg_led_preset_label),
-                selectedText = if (!customLedExpanded && currentPreset != null) {
-                    stringResource(currentPreset.labelRes)
-                } else {
-                    stringResource(R.string.cfg_led_custom_selected_fmt, state.draft.ledType, state.draft.ledGpio)
-                },
-                options = ledOptions,
-                onSelect = { idx ->
-                    if (idx == -1) {
-                        customLedExpanded = true
-                    } else {
-                        customLedExpanded = false
-                        val preset = StadiacastCatalog.ledPresets[idx]
-                        onUpdateDraft { it.copy(ledType = preset.type, ledGpio = preset.gpio) }
+            } else {
+                Text(stringResource(R.string.cfg_tx_power_label), style = MaterialTheme.typography.labelLarge, color = TextSecondary)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    StadiacastCatalog.wifiTxPowers.forEach { tx ->
+                        FilterChip(
+                            selected = state.draft.wifiTxQdbm == tx.value,
+                            onClick = { onUpdateDraft { it.copy(wifiTxQdbm = tx.value) } },
+                            label = { Text(resolveOptionLabel(tx)) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = SignalCyanDim,
+                                selectedLabelColor = SignalCyan,
+                            ),
+                            modifier = Modifier.testTag("wifi_tx_${tx.value}_chip"),
+                        )
                     }
-                },
-                testTag = "led_preset_dropdown",
-            )
+                }
 
-            AnimatedVisibility(visible = customLedExpanded) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val ledTypeLabels = StadiacastCatalog.ledTypes.map { it.value to resolveOptionLabel(it) }
-                    val selectedTypeLabel = ledTypeLabels.firstOrNull { it.first == state.draft.ledType }?.second
-                        ?: "#${state.draft.ledType}"
-                    DropdownSelectorField(
-                        label = stringResource(R.string.cfg_led_type_label),
-                        selectedText = selectedTypeLabel,
-                        options = ledTypeLabels,
-                        onSelect = { type -> onUpdateDraft { it.copy(ledType = type) } },
-                        testTag = "led_type_dropdown",
-                    )
-                    OutlinedTextField(
-                        value = state.draft.ledGpio.toString(),
-                        onValueChange = { raw ->
-                            val parsed = raw.filter { it.isDigit() }.take(2).toIntOrNull()
-                            if (parsed != null) {
-                                onUpdateDraft { it.copy(ledGpio = parsed) }
-                            } else if (raw.isEmpty()) {
-                                onUpdateDraft { it.copy(ledGpio = 0) }
-                            }
-                        },
-                        label = { Text(stringResource(R.string.cfg_led_gpio_label)) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("led_gpio_input"),
-                    )
+                val currentPreset = StadiacastCatalog.ledPresets.firstOrNull {
+                    it.type == state.draft.ledType && it.gpio == state.draft.ledGpio
+                }
+                val ledOptions = StadiacastCatalog.ledPresets.mapIndexed { index, preset ->
+                    index to stringResource(preset.labelRes)
+                } + (-1 to stringResource(R.string.cfg_led_custom_item))
+
+                DropdownSelectorField(
+                    label = stringResource(R.string.cfg_led_preset_label),
+                    selectedText = if (!customLedExpanded && currentPreset != null) {
+                        stringResource(currentPreset.labelRes)
+                    } else {
+                        stringResource(R.string.cfg_led_custom_selected_fmt, state.draft.ledType, state.draft.ledGpio)
+                    },
+                    options = ledOptions,
+                    onSelect = { idx ->
+                        if (idx == -1) {
+                            customLedExpanded = true
+                        } else {
+                            customLedExpanded = false
+                            val preset = StadiacastCatalog.ledPresets[idx]
+                            onUpdateDraft { it.copy(ledType = preset.type, ledGpio = preset.gpio) }
+                        }
+                    },
+                    testTag = "led_preset_dropdown",
+                )
+
+                AnimatedVisibility(visible = customLedExpanded) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val ledTypeLabels = StadiacastCatalog.ledTypes.map { it.value to resolveOptionLabel(it) }
+                        val selectedTypeLabel = ledTypeLabels.firstOrNull { it.first == state.draft.ledType }?.second
+                            ?: "#${state.draft.ledType}"
+                        DropdownSelectorField(
+                            label = stringResource(R.string.cfg_led_type_label),
+                            selectedText = selectedTypeLabel,
+                            options = ledTypeLabels,
+                            onSelect = { type -> onUpdateDraft { it.copy(ledType = type) } },
+                            testTag = "led_type_dropdown",
+                        )
+                        OutlinedTextField(
+                            value = state.draft.ledGpio.toString(),
+                            onValueChange = { raw ->
+                                val parsed = raw.filter { it.isDigit() }.take(2).toIntOrNull()
+                                if (parsed != null) {
+                                    onUpdateDraft { it.copy(ledGpio = parsed) }
+                                } else if (raw.isEmpty()) {
+                                    onUpdateDraft { it.copy(ledGpio = 0) }
+                                }
+                            },
+                            label = { Text(stringResource(R.string.cfg_led_gpio_label)) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("led_gpio_input"),
+                        )
+                    }
                 }
             }
         }
 
-        // 2. BLE Auto-Provisioning Card
+        if (state.isAdvancedMode) {
         CockpitCard {
             SectionHeader(
                 title = stringResource(R.string.cfg_ble_title),
@@ -825,6 +880,7 @@ fun KonfigurationScreen(
             ) {
                 Text(stringResource(R.string.cfg_sys_usb_log_btn))
             }
+        }
         }
 
         Spacer(modifier = Modifier.height(12.dp))

@@ -2,10 +2,8 @@ package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,14 +28,11 @@ import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Router
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Usb
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.Wifi
-import androidx.compose.material.icons.filled.WifiFind
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
@@ -48,20 +43,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -70,14 +58,10 @@ import com.example.R
 import com.example.data.model.ControllerInputSnapshot
 import com.example.data.model.StadiacastCatalog
 import com.example.ui.StadiaBridgeUiState
-import com.example.ui.components.BurstSyncBanner
 import com.example.ui.components.CockpitCard
-import com.example.ui.components.FeedbackBannerCard
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.StatusPill
-import com.example.ui.components.TargetWifiCredentialsDialog
 import com.example.ui.components.TelemetryStatTile
-import com.example.ui.theme.CarbonSurface
 import com.example.ui.theme.CarbonSurfaceHigh
 import com.example.ui.theme.ExperimentalViolet
 import com.example.ui.theme.ExperimentalVioletBg
@@ -94,8 +78,6 @@ import com.example.ui.theme.StatusEmeraldBg
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -103,21 +85,15 @@ import kotlin.math.roundToInt
 @Composable
 fun CockpitScreen(
     state: StadiaBridgeUiState,
-    onSelectProfile: (Long) -> Unit,
-    onUpdateTargetWifi: (ssid: String, pass: String, bssid: String, lanUrl: String) -> Unit,
-    onSyncNow: () -> Unit,
     onToggleMicMute: () -> Unit,
     onTestRumble: (Int) -> Unit,
     onScanBle: () -> Unit,
     onToggleLiveMonitor: () -> Unit,
     onSelectLiveSlot: (Int) -> Unit,
     onOpenUsbLog: () -> Unit,
-    onDismissFeedback: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val profile = state.activeProfile
     val status = state.cachedStatus
-    var showTargetWifiDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -126,192 +102,7 @@ fun CockpitScreen(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BurstSyncBanner(phase = state.burstPhase)
-        FeedbackBannerCard(banner = state.feedback, onDismiss = onDismissFeedback)
-
-        // Quick Multi-Adapter Household Switcher
-        if (state.profiles.size > 1) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = stringResource(R.string.cockpit_switch_adapter_label),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = TextSecondary,
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    state.profiles.forEach { item ->
-                        FilterChip(
-                            selected = item.id == profile?.id,
-                            onClick = { if (item.id != profile?.id) onSelectProfile(item.id) },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Router,
-                                    contentDescription = item.name,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            },
-                            label = { Text(item.name) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = SignalCyanDim,
-                                selectedLabelColor = SignalCyan,
-                            ),
-                            modifier = Modifier.testTag("quick_switch_profile_${item.id}"),
-                        )
-                    }
-                }
-            }
-        }
-
-        // Hero Banner & Primary Burst-Sync Card
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(MaterialTheme.shapes.large)
-                .background(CarbonSurface)
-                .border(1.dp, HairlineBorder, MaterialTheme.shapes.large),
-        ) {
-            Image(
-                painter = painterResource(id = R.drawable.img_cockpit_hero_1796404635150),
-                contentDescription = stringResource(R.string.app_name),
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.matchParentSize(),
-            )
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                ObsidianBg.copy(alpha = 0.62f),
-                                ObsidianBg.copy(alpha = 0.90f),
-                                CarbonSurface.copy(alpha = 0.97f),
-                            )
-                        )
-                    ),
-            )
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    StatusPill(
-                        text = when {
-                            state.dualStaSupported -> stringResource(R.string.cockpit_dual_sta_pill)
-                            state.wifiBootstrapSupported -> stringResource(R.string.cockpit_burst_pill)
-                            else -> stringResource(R.string.cockpit_legacy_pill)
-                        },
-                        containerColor = if (state.dualStaSupported) StatusEmeraldBg else SignalCyanDim,
-                        contentColor = if (state.dualStaSupported) StatusEmerald else SignalCyan,
-                        leadingDot = true,
-                    )
-                    if (status?.version?.isNotBlank() == true) {
-                        StatusPill(
-                            text = "v${status.version}-exp",
-                            containerColor = ExperimentalVioletBg,
-                            contentColor = ExperimentalViolet,
-                        )
-                    }
-                }
-
-                Text(
-                    text = profile?.name ?: "StadiaCast ESP32 Adapter",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = TextPrimary,
-                )
-
-                val targetLine = stringResource(
-                    R.string.cockpit_target_wifi_fmt,
-                    profile?.apSsid ?: "STADIA_ESP32",
-                    profile?.baseUrl ?: "http://192.168.4.1",
-                ) + if (!profile?.lanUrl.isNullOrBlank()) {
-                    stringResource(R.string.cockpit_target_lan_suffix, profile!!.lanUrl)
-                } else {
-                    ""
-                }
-
-                Text(
-                    text = targetLine,
-                    style = MonoDataStyle,
-                    color = TextSecondary,
-                )
-
-                val syncMeta = profile?.lastSyncEpochMs?.let { epoch ->
-                    val timeStr = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(epoch))
-                    val durStr = profile.lastSyncDurationMs?.let {
-                        String.format(Locale.getDefault(), "%.1f s", it / 1000.0)
-                    } ?: "--"
-                    val routeStr = stringResource(
-                        if (profile.lastSyncViaLan) R.string.cockpit_route_lan else R.string.cockpit_route_burst
-                    )
-                    stringResource(R.string.cockpit_last_sync_fmt, timeStr, durStr, routeStr)
-                } ?: stringResource(R.string.cockpit_no_sync_yet)
-
-                Text(
-                    text = syncMeta,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextMuted,
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Button(
-                        onClick = onSyncNow,
-                        enabled = !state.isBusy && profile != null,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp)
-                            .testTag("sync_now_button"),
-                        colors = ButtonDefaults.buttonColors(containerColor = StadiaCoral),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = stringResource(R.string.cockpit_btn_sync_now),
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = stringResource(R.string.cockpit_btn_sync_now),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-
-                    OutlinedButton(
-                        onClick = { showTargetWifiDialog = true },
-                        enabled = !state.isBusy && profile != null,
-                        modifier = Modifier
-                            .height(48.dp)
-                            .testTag("edit_target_wifi_button"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.WifiFind,
-                            contentDescription = stringResource(R.string.cockpit_btn_edit_connection),
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(stringResource(R.string.cockpit_btn_edit_connection))
-                    }
-                }
-
-                Text(
-                    text = stringResource(R.string.cockpit_sync_help_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextMuted,
-                )
-            }
-        }
-
-        // Controller Status & Telemetry Grid
+        // Controller Status & Telemetry Grid (always visible in Simple & Advanced modes)
         CockpitCard {
             val maxPlayers = status?.maxPlayers?.coerceIn(1, 4) ?: 1
             val connText = when {
@@ -322,14 +113,36 @@ fun CockpitScreen(
             }
             val connOk = status != null && ((maxPlayers > 1 && status.connectedCount > 0) || (maxPlayers == 1 && status.ready))
 
-            SectionHeader(
-                title = stringResource(R.string.telemetry_title),
-                subtitle = if (status != null) {
-                    stringResource(R.string.telemetry_slot_fmt, status.slot.ifBlank { "ota_0" })
-                } else {
-                    stringResource(R.string.telemetry_offline_preview)
-                },
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.telemetry_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = TextPrimary,
+                    )
+                    Text(
+                        text = if (status != null) {
+                            stringResource(R.string.telemetry_slot_fmt, status.slot.ifBlank { "ota_0" })
+                        } else {
+                            stringResource(R.string.telemetry_offline_preview)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary,
+                    )
+                }
+                if (status?.version?.isNotBlank() == true) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    StatusPill(
+                        text = "v${status.version}",
+                        containerColor = ExperimentalVioletBg,
+                        contentColor = ExperimentalViolet,
+                    )
+                }
+            }
 
             StatusPill(
                 text = connText,
@@ -430,38 +243,42 @@ fun CockpitScreen(
             }
         }
 
-        // Quick Actions Card
-        CockpitCard {
-            SectionHeader(
-                title = stringResource(R.string.quick_actions_title),
-                subtitle = stringResource(R.string.quick_actions_sub),
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                val micMuted = status?.micMuted ?: state.draft.micMuted
-                OutlinedButton(
-                    onClick = onToggleMicMute,
-                    enabled = !state.isBusy,
-                    modifier = Modifier
-                        .height(48.dp)
-                        .testTag("quick_mic_mute_button"),
-                ) {
-                    Icon(
-                        imageVector = if (micMuted) Icons.Default.Mic else Icons.Default.MicOff,
-                        contentDescription = stringResource(R.string.stat_mic),
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(if (micMuted) R.string.quick_btn_mic_unmute else R.string.quick_btn_mic_mute))
+        // Ping / Rumble (Simple Mode) OR Full Quick Actions (Advanced Mode)
+        if (!state.isAdvancedMode) {
+            CockpitCard {
+                SectionHeader(
+                    title = stringResource(R.string.cockpit_ping_title),
+                    subtitle = stringResource(R.string.cockpit_ping_sub),
+                )
+                if ((status?.maxPlayers ?: 1) > 1) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.live_slot_label),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary,
+                        )
+                        (0 until (status?.maxPlayers ?: 1).coerceIn(1, 4)).forEach { slot ->
+                            FilterChip(
+                                selected = state.liveSlot == slot,
+                                onClick = { onSelectLiveSlot(slot) },
+                                label = { Text("P${slot + 1}") },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = SignalCyanDim,
+                                    selectedLabelColor = SignalCyan,
+                                ),
+                                modifier = Modifier.testTag("ping_slot_${slot}_chip"),
+                            )
+                        }
+                    }
                 }
-
                 OutlinedButton(
                     onClick = { onTestRumble(state.liveSlot) },
                     enabled = !state.isBusy || state.liveMonitorActive,
                     modifier = Modifier
+                        .fillMaxWidth()
                         .height(48.dp)
                         .testTag("quick_rumble_button"),
                 ) {
@@ -473,42 +290,87 @@ fun CockpitScreen(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(stringResource(R.string.quick_btn_rumble))
                 }
-
-                OutlinedButton(
-                    onClick = onScanBle,
-                    enabled = !state.isBusy,
-                    modifier = Modifier
-                        .height(48.dp)
-                        .testTag("quick_ble_scan_button"),
+            }
+        } else {
+            CockpitCard {
+                SectionHeader(
+                    title = stringResource(R.string.quick_actions_title),
+                    subtitle = stringResource(R.string.quick_actions_sub),
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.BluetoothSearching,
-                        contentDescription = stringResource(R.string.quick_btn_ble_scan),
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.quick_btn_ble_scan))
-                }
+                    val micMuted = status?.micMuted ?: state.draft.micMuted
+                    OutlinedButton(
+                        onClick = onToggleMicMute,
+                        enabled = !state.isBusy,
+                        modifier = Modifier
+                            .height(48.dp)
+                            .testTag("quick_mic_mute_button"),
+                    ) {
+                        Icon(
+                            imageVector = if (micMuted) Icons.Default.Mic else Icons.Default.MicOff,
+                            contentDescription = stringResource(R.string.stat_mic),
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(if (micMuted) R.string.quick_btn_mic_unmute else R.string.quick_btn_mic_mute))
+                    }
 
-                OutlinedButton(
-                    onClick = onOpenUsbLog,
-                    enabled = !state.isBusy || state.liveMonitorActive,
-                    modifier = Modifier
-                        .height(48.dp)
-                        .testTag("open_usb_log_button"),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Terminal,
-                        contentDescription = stringResource(R.string.quick_btn_usb_log),
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.quick_btn_usb_log))
+                    OutlinedButton(
+                        onClick = { onTestRumble(state.liveSlot) },
+                        enabled = !state.isBusy || state.liveMonitorActive,
+                        modifier = Modifier
+                            .height(48.dp)
+                            .testTag("quick_rumble_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Vibration,
+                            contentDescription = stringResource(R.string.quick_btn_rumble),
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.quick_btn_rumble))
+                    }
+
+                    OutlinedButton(
+                        onClick = onScanBle,
+                        enabled = !state.isBusy,
+                        modifier = Modifier
+                            .height(48.dp)
+                            .testTag("quick_ble_scan_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.BluetoothSearching,
+                            contentDescription = stringResource(R.string.quick_btn_ble_scan),
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.quick_btn_ble_scan))
+                    }
+
+                    OutlinedButton(
+                        onClick = onOpenUsbLog,
+                        enabled = !state.isBusy || state.liveMonitorActive,
+                        modifier = Modifier
+                            .height(48.dp)
+                            .testTag("open_usb_log_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Terminal,
+                            contentDescription = stringResource(R.string.quick_btn_usb_log),
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.quick_btn_usb_log))
+                    }
                 }
             }
         }
 
-        // Live Controller Visualizer Card
+        // Live Controller Visualizer Card (visible in Simple & Advanced modes)
         CockpitCard(
             borderColor = if (state.liveMonitorActive) SignalCyan.copy(alpha = 0.6f) else HairlineBorder,
         ) {
@@ -580,12 +442,22 @@ fun CockpitScreen(
             }
         }
 
-        // BLE & Memory Diagnostics Card
-        if (status != null) {
+        // System, BLE & Memory Diagnostics Card (Advanced Mode only)
+        if (state.isAdvancedMode && status != null) {
             CockpitCard {
                 SectionHeader(
                     title = stringResource(R.string.sys_memory_title),
                     badge = stringResource(R.string.sys_uptime_fmt, status.uptimeS),
+                )
+                StatusPill(
+                    text = when {
+                        state.dualStaSupported -> stringResource(R.string.cockpit_dual_sta_pill)
+                        state.wifiBootstrapSupported -> stringResource(R.string.cockpit_burst_pill)
+                        else -> stringResource(R.string.cockpit_legacy_pill)
+                    },
+                    containerColor = if (state.dualStaSupported) StatusEmeraldBg else SignalCyanDim,
+                    contentColor = if (state.dualStaSupported) StatusEmerald else SignalCyan,
+                    leadingDot = true,
                 )
                 if (status.bleStatus.isNotBlank()) {
                     Row(
@@ -644,17 +516,6 @@ fun CockpitScreen(
         }
 
         Spacer(modifier = Modifier.height(12.dp))
-    }
-
-    if (showTargetWifiDialog && profile != null) {
-        TargetWifiCredentialsDialog(
-            profile = profile,
-            onSave = { ssid, pass, bssid, lanUrl ->
-                showTargetWifiDialog = false
-                onUpdateTargetWifi(ssid, pass, bssid, lanUrl)
-            },
-            onDismiss = { showTargetWifiDialog = false },
-        )
     }
 }
 

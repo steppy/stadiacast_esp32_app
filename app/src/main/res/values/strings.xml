@@ -4,10 +4,12 @@
     <!-- Navigation Tabs -->
     <string name="tab_cockpit">Cockpit</string>
     <string name="tab_config">Settings</string>
-    <string name="tab_profiles">Adapters</string>
     <string name="tab_help">Help</string>
 
-    <!-- Top Bar Badges -->
+    <!-- Top Bar Mode & Badges -->
+    <string name="mode_simple">Simple</string>
+    <string name="mode_advanced">Advanced</string>
+    <string name="cd_toggle_mode">Switch between Simple and Advanced mode</string>
     <string name="badge_live_25hz">Live 25Hz</string>
     <string name="badge_dual_sta">Dual-STA</string>
     <string name="badge_burst_sync">Burst-Sync</string>
@@ -34,20 +36,25 @@
     <string name="cd_dismiss_notice">Dismiss notice</string>
     <string name="cd_show_password">Show password</string>
 
+    <!-- Unified Adapter Control Bar & Switcher -->
+    <string name="adapter_bar_synced_fmt">Synced • %1$s (%2$s)</string>
+    <string name="adapter_bar_not_synced">Not synced yet • Tap Refresh</string>
+    <string name="adapter_bar_target_fmt">SSID: %1$s • %2$s</string>
+    <string name="cd_switch_adapter">Switch or configure ESP32 Adapter</string>
+    <string name="cd_refresh_sync">Connect and sync ESP32 Adapter</string>
+    <string name="switcher_title">ESP32 Adapters</string>
+    <string name="switcher_sub_simple">Tap a saved ESP32 Adapter profile to switch immediately.</string>
+    <string name="switcher_sub_advanced">Switch between saved adapters or add, edit, duplicate, and remove profiles.</string>
+    <string name="switcher_simple_hint">Simple Mode: Switch to Advanced in the top bar to add or edit adapter profiles.</string>
+
     <!-- Cockpit Screen -->
-    <string name="cockpit_switch_adapter_label">Switch ESP32 Adapter</string>
     <string name="cockpit_dual_sta_pill">Dual-STA active • zero Wi-Fi drop</string>
     <string name="cockpit_burst_pill">Burst-Sync • normal Wi-Fi preserved</string>
     <string name="cockpit_legacy_pill">Android &lt;10 • Manual Wi-Fi</string>
-    <string name="cockpit_target_wifi_fmt">Target Wi-Fi: %1$s  •  %2$s</string>
-    <string name="cockpit_target_lan_suffix"> (LAN: %1$s)</string>
-    <string name="cockpit_last_sync_fmt">Last sync: %1$s (%2$s via %3$s)</string>
     <string name="cockpit_route_lan">Home Wi-Fi</string>
     <string name="cockpit_route_burst">Burst-Sync</string>
-    <string name="cockpit_no_sync_yet">No sync stored yet</string>
-    <string name="cockpit_btn_sync_now">Load Status via Burst-Sync</string>
-    <string name="cockpit_btn_edit_connection">Target Wi-Fi</string>
-    <string name="cockpit_sync_help_hint">Burst-Sync connects briefly using the Target Wi-Fi SSID &amp; password above, reads/writes config, and immediately restores your home Wi-Fi.</string>
+    <string name="cockpit_ping_title">Controller Ping</string>
+    <string name="cockpit_ping_sub">Send a short rumble pulse to check which controller responds.</string>
 
     <!-- Telemetry -->
     <string name="telemetry_title">ESP32 Adapter Telemetry</string>
@@ -57,7 +64,7 @@
     <string name="telemetry_connected_multi_fmt">%1$d / %2$d Controllers Connected</string>
     <string name="telemetry_connected_single">Controller Connected</string>
     <string name="telemetry_waiting_controller">Waiting for Controller</string>
-    <string name="telemetry_empty_body">Tap \"Load Status via Burst-Sync\" above to fetch battery, USB mode, microphone, memory, and BLE status directly from your ESP32 Adapter. Your normal Wi-Fi returns immediately afterward.</string>
+    <string name="telemetry_empty_body">Tap the Refresh button at the top to load battery, USB mode, microphone, and controller status directly from your ESP32 Adapter. Your normal Wi-Fi returns immediately afterward.</string>
     <string name="stat_battery">Battery</string>
     <string name="stat_waiting">Waiting…</string>
     <string name="stat_usb_mode">USB Mode</string>
@@ -136,16 +143,20 @@
     <string name="batch_direct_desc">Adjust any parameter below and send them together via Burst-Sync to %1$s.</string>
     <string name="batch_send_btn">Send via Burst-Sync</string>
 
+    <string name="cfg_simple_title">Basic Adapter Settings</string>
+    <string name="cfg_simple_sub">USB compatibility, number of players, and stick deadzone</string>
     <string name="cfg_gamepad_title">Gamepad &amp; Audio</string>
     <string name="cfg_gamepad_sub">USB emulation, player slots, microphone, deadzone, TX power &amp; status LED</string>
     <string name="cfg_usb_mode_label">USB Mode</string>
     <string name="cfg_usb_mode_apply">Switch USB Mode &amp; Reboot</string>
-    <string name="cfg_players_label">Players (Co-Op EXP)</string>
+    <string name="cfg_players_label">Number of Players</string>
+    <string name="cfg_players_audio_hint">Audio jack note: Only 1-Player mode lets you use the integrated 3.5 mm headset audio jack. Co-Op modes (2–4 players) disable USB audio.</string>
     <string name="cfg_players_apply">Apply Player Count &amp; Reboot</string>
     <string name="cfg_mic_mute_title">Mute Microphone</string>
     <string name="cfg_mic_mute_sub">Sent in the Burst-Sync batch</string>
     <string name="cfg_mic_gain_label">Microphone Gain</string>
     <string name="cfg_deadzone_label">Stick Deadzone</string>
+    <string name="cfg_deadzone_save_btn">Save Deadzone</string>
     <string name="cfg_tx_power_label">Wi-Fi TX Power</string>
     <string name="cfg_led_preset_label">Status LED (Board Preset)</string>
     <string name="cfg_led_custom_item">Custom Pin / Type…</string>
@@ -315,6 +326,12 @@
     <string name="msg_usb_mode_saved">USB mode saved (ESP32 Adapter rebooting)</string>
     <string name="msg_players_saved_fmt">%1$dP mode saved (ESP32 Adapter rebooting)</string>
     <string name="msg_sta_saved">Home Wi-Fi &amp; OTA URL saved</string>
+    <string name="msg_deadzone_saved">Stick deadzone saved</string>
+    <string name="softap_reconnect_title">Updating ESP32 Adapter Wi-Fi…</string>
+    <string name="softap_reconnect_body_fmt">Searching for adapter on \"%1$s\" and syncing (%2$d s / %3$d s)…</string>
+    <string name="msg_softap_reconnected_fmt">ESP32 Adapter synced on \"%1$s\"</string>
+    <string name="msg_softap_reconnect_timeout_fmt">Timeout after %2$d s: Could not reach ESP32 Adapter on \"%1$s\".</string>
+    <string name="msg_softap_reconnect_timeout_detail">The new Wi-Fi settings were sent and saved in the profile. Verify the adapter rebooted, then tap Refresh at the top.</string>
     <string name="msg_softap_saved">ESP32 Adapter SSID/password saved &amp; profile updated</string>
     <string name="msg_softap_saved_detail_fmt">ESP32 Adapter rebooting with SSID \"%1$s\".</string>
     <string name="msg_softap_reset">ESP32 Adapter SoftAP reset to STADIA_ESP32</string>

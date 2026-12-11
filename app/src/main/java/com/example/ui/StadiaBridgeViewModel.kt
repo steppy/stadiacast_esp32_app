@@ -20,6 +20,7 @@ import com.example.network.LatestFirmwareRelease
 import com.example.network.StadiacastApiClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,13 +29,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.util.Locale
 
 enum class CockpitTab {
     COCKPIT,
     KONFIGURATION,
-    PROFILE,
     HELP,
 }
 
@@ -50,13 +51,21 @@ data class FeedbackBanner(
     val detail: String? = null,
 )
 
+data class SoftApReconnectStatus(
+    val targetSsid: String,
+    val elapsedSeconds: Int,
+    val timeoutSeconds: Int = 20,
+)
+
 data class StadiaBridgeUiState(
     val currentTab: CockpitTab = CockpitTab.COCKPIT,
+    val isAdvancedMode: Boolean = false,
     val profiles: List<EspProfileEntity> = emptyList(),
     val activeProfile: EspProfileEntity? = null,
     val cachedStatus: StadiacastStatus? = null,
     val draft: SettingsDraft = SettingsDraft(),
     val burstPhase: BurstSyncPhase = BurstSyncPhase.IDLE,
+    val softApReconnect: SoftApReconnectStatus? = null,
     val isBusy: Boolean = false,
     val dualStaSupported: Boolean = false,
     val wifiBootstrapSupported: Boolean = true,
@@ -134,6 +143,14 @@ class StadiaBridgeViewModel(application: Application) : AndroidViewModel(applica
             stopLiveMonitorInternal(silent = false)
         }
         _uiState.update { it.copy(currentTab = tab) }
+    }
+
+    fun setAdvancedMode(advanced: Boolean) {
+        _uiState.update { it.copy(isAdvancedMode = advanced) }
+    }
+
+    fun toggleAdvancedMode() {
+        _uiState.update { it.copy(isAdvancedMode = !it.isAdvancedMode) }
     }
 
     fun dismissFeedback() {
@@ -300,6 +317,37 @@ class StadiaBridgeViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    fun saveSimpleDeadzone() {
+        val profile = _uiState.value.activeProfile ?: return
+        if (_uiState.value.isBusy) return
+        val deadzone = _uiState.value.draft.stickDz
+
+        viewModelScope.launch {
+            runManagedAction(
+                profile = profile,
+                onSuccess = { (resp, refreshed), durationMs, viaLan ->
+                    val (status, rawJson) = refreshed
+                    repository.saveStatusSnapshot(profile.id, status, rawJson, durationMs, viaLan)
+                    _uiState.update {
+                        it.copy(
+                            cachedStatus = status,
+                            draft = SettingsDraft.fromStatus(status),
+                            feedback = FeedbackBanner(
+                                message = formatSyncSuccess(str(R.string.msg_deadzone_saved), durationMs, viaLan),
+                                tone = if (resp.ok) FeedbackTone.SUCCESS else FeedbackTone.ERROR,
+                                detail = resp.msg,
+                            ),
+                        )
+                    }
+                },
+            ) { client, baseUrl, _ ->
+                val resp = apiClient.postSettings(profile, baseUrl, client, mapOf("stick_dz" to deadzone))
+                val refreshed = apiClient.fetchStatus(profile, baseUrl, client)
+                resp to refreshed
+            }
+        }
+    }
+
     fun applyUsbModeAndReboot() {
         val profile = _uiState.value.activeProfile ?: return
         if (_uiState.value.isBusy) return
@@ -380,53 +428,189 @@ class StadiaBridgeViewModel(application: Application) : AndroidViewModel(applica
             "ap_ssid" to ssid,
             "ap_pass" to pass,
         )
-
-        viewModelScope.launch {
-            runManagedAction(
-                profile = profile,
-                onSuccess = { resp, durationMs, viaLan ->
-                    repository.updateSoftApCredentials(profile.id, ssid, pass.ifBlank { null })
-                    _uiState.update {
-                        it.copy(
-                            draft = it.draft.copy(apPass = ""),
-                            feedback = FeedbackBanner(
-                                message = formatSyncSuccess(str(R.string.msg_softap_saved), durationMs, viaLan),
-                                tone = if (resp.ok) FeedbackTone.SUCCESS else FeedbackTone.ERROR,
-                                detail = resp.msg ?: str(R.string.msg_softap_saved_detail_fmt, ssid),
-                            ),
-                        )
-                    }
-                },
-            ) { client, baseUrl, _ ->
-                apiClient.postSettings(profile, baseUrl, client, payload)
-            }
-        }
+        applySoftApChangeAndVerifyReconnect(
+            profile = profile,
+            payload = payload,
+            newSsid = ssid,
+            newPassphrase = pass.ifBlank { null },
+        )
     }
 
     fun resetSoftApToDefault() {
         val profile = _uiState.value.activeProfile ?: return
         if (_uiState.value.isBusy) return
 
+        applySoftApChangeAndVerifyReconnect(
+            profile = profile,
+            payload = mapOf("ap_reset" to true),
+            newSsid = "STADIA_ESP32",
+            newPassphrase = "stadiacast",
+        )
+    }
+
+    private fun applySoftApChangeAndVerifyReconnect(
+        profile: EspProfileEntity,
+        payload: Map<String, Any>,
+        newSsid: String,
+        newPassphrase: String?,
+    ) {
         viewModelScope.launch {
-            runManagedAction(
-                profile = profile,
-                onSuccess = { resp, durationMs, viaLan ->
-                    repository.updateSoftApCredentials(profile.id, "STADIA_ESP32", "stadiacast")
-                    _uiState.update {
-                        it.copy(
-                            draft = it.draft.copy(apSsid = "STADIA_ESP32", apPass = ""),
-                            feedback = FeedbackBanner(
-                                message = formatSyncSuccess(str(R.string.msg_softap_reset), durationMs, viaLan),
-                                tone = if (resp.ok) FeedbackTone.SUCCESS else FeedbackTone.ERROR,
-                                detail = resp.msg,
-                            ),
+            if (_uiState.value.liveMonitorActive) {
+                stopLiveMonitorInternal(silent = true)
+            }
+            _uiState.update {
+                it.copy(
+                    isBusy = true,
+                    feedback = null,
+                    softApReconnect = null,
+                )
+            }
+            try {
+                burstSyncManager.runBurst(
+                    profile = profile,
+                    onPhaseChange = { phase -> _uiState.update { it.copy(burstPhase = phase) } },
+                ) { client, baseUrl, _ ->
+                    apiClient.postSettings(profile, baseUrl, client, payload)
+                }
+
+                val updatedProfile = repository.updateSoftApCredentials(
+                    profileId = profile.id,
+                    newSsid = newSsid,
+                    newPassphrase = newPassphrase,
+                ) ?: profile.copy(
+                    apSsid = newSsid,
+                    apPassphrase = newPassphrase ?: profile.apPassphrase,
+                )
+
+                _uiState.update {
+                    it.copy(
+                        draft = it.draft.copy(apSsid = newSsid, apPass = ""),
+                        burstPhase = BurstSyncPhase.IDLE,
+                        softApReconnect = SoftApReconnectStatus(
+                            targetSsid = newSsid,
+                            elapsedSeconds = 0,
+                            timeoutSeconds = SOFTAP_RECONNECT_TIMEOUT_SEC,
+                        ),
+                    )
+                }
+
+                reconnectAndVerifySoftAp(updatedProfile)
+            } catch (t: Throwable) {
+                _uiState.update {
+                    it.copy(
+                        feedback = FeedbackBanner(
+                            message = t.message ?: str(R.string.msg_sync_failed),
+                            tone = FeedbackTone.ERROR,
                         )
-                    }
-                },
-            ) { client, baseUrl, _ ->
-                apiClient.postSettings(profile, baseUrl, client, mapOf("ap_reset" to true))
+                    )
+                }
+            } finally {
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        burstPhase = BurstSyncPhase.IDLE,
+                        softApReconnect = null,
+                    )
+                }
             }
         }
+    }
+
+    private suspend fun reconnectAndVerifySoftAp(updatedProfile: EspProfileEntity) {
+        val timeoutMs = SOFTAP_RECONNECT_TIMEOUT_SEC * 1000L
+        val startedAt = System.currentTimeMillis()
+        val deadlineMs = startedAt + timeoutMs
+
+        coroutineScope {
+            val tickerJob = launch {
+                while (isActive) {
+                    val elapsed = ((System.currentTimeMillis() - startedAt) / 1000L)
+                        .toInt()
+                        .coerceIn(0, SOFTAP_RECONNECT_TIMEOUT_SEC)
+                    _uiState.update { state ->
+                        state.copy(
+                            softApReconnect = state.softApReconnect?.copy(elapsedSeconds = elapsed)
+                        )
+                    }
+                    if (System.currentTimeMillis() >= deadlineMs) break
+                    delay(1000L)
+                }
+            }
+
+            try {
+                // Allow ESP32-S3 time to persist NVS and restart its SoftAP radio
+                delay(2500L)
+
+                while (System.currentTimeMillis() < deadlineMs) {
+                    val remainingMs = (deadlineMs - System.currentTimeMillis()).coerceAtLeast(1000L)
+                    val attemptTimeoutSec = (remainingMs / 1000L).coerceIn(3L, 10L)
+
+                    val syncResult = withTimeoutOrNull(remainingMs) {
+                        runCatching {
+                            burstSyncManager.runBurst(
+                                profile = updatedProfile,
+                                timeoutOverrideSeconds = attemptTimeoutSec,
+                                onPhaseChange = { phase ->
+                                    _uiState.update { it.copy(burstPhase = phase) }
+                                },
+                            ) { client, baseUrl, _ ->
+                                apiClient.fetchStatus(updatedProfile, baseUrl, client)
+                            }
+                        }.getOrNull()
+                    }
+
+                    if (syncResult != null) {
+                        val (status, rawJson) = syncResult.value
+                        repository.saveStatusSnapshot(
+                            profileId = updatedProfile.id,
+                            status = status,
+                            rawJson = rawJson,
+                            durationMs = syncResult.durationMs,
+                            viaLan = syncResult.viaLan,
+                        )
+                        _uiState.update {
+                            it.copy(
+                                cachedStatus = status,
+                                draft = SettingsDraft.fromStatus(status),
+                                feedback = FeedbackBanner(
+                                    message = formatSyncSuccess(
+                                        str(R.string.msg_softap_reconnected_fmt, updatedProfile.apSsid),
+                                        syncResult.durationMs,
+                                        syncResult.viaLan,
+                                    ),
+                                    tone = FeedbackTone.SUCCESS,
+                                ),
+                            )
+                        }
+                        return@coroutineScope
+                    }
+
+                    val pauseMs = minOf(1500L, (deadlineMs - System.currentTimeMillis()).coerceAtLeast(0L))
+                    if (pauseMs <= 0L) break
+                    delay(pauseMs)
+                }
+
+                _uiState.update {
+                    it.copy(
+                        feedback = FeedbackBanner(
+                            message = str(
+                                R.string.msg_softap_reconnect_timeout_fmt,
+                                updatedProfile.apSsid,
+                                SOFTAP_RECONNECT_TIMEOUT_SEC,
+                            ),
+                            tone = FeedbackTone.ERROR,
+                            detail = str(R.string.msg_softap_reconnect_timeout_detail),
+                        )
+                    )
+                }
+            } finally {
+                tickerJob.cancel()
+            }
+        }
+    }
+
+    companion object {
+        const val SOFTAP_RECONNECT_TIMEOUT_SEC = 20
     }
 
     fun triggerBleScanAndPair() {

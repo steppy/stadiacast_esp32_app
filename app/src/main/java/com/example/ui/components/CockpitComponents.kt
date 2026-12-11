@@ -29,8 +29,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -41,14 +39,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,12 +50,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.data.local.EspProfileEntity
 import com.example.network.BurstSyncPhase
 import com.example.ui.FeedbackBanner
 import com.example.ui.FeedbackTone
@@ -421,112 +411,6 @@ fun UsbLogDialog(
                 modifier = Modifier.testTag("close_usb_log_button"),
             ) {
                 Text(stringResource(R.string.action_close))
-            }
-        },
-    )
-}
-
-@Composable
-fun TargetWifiCredentialsDialog(
-    profile: EspProfileEntity,
-    onSave: (ssid: String, pass: String, bssid: String, lanUrl: String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    BackHandler(onBack = onDismiss)
-    var ssid by remember(profile.id) { mutableStateOf(profile.apSsid) }
-    var pass by remember(profile.id) { mutableStateOf(profile.apPassphrase) }
-    var bssid by remember(profile.id) { mutableStateOf(profile.apBssid) }
-    var lanUrl by remember(profile.id) { mutableStateOf(profile.lanUrl) }
-    var showPass by remember { mutableStateOf(false) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = CarbonSurface,
-        titleContentColor = TextPrimary,
-        textContentColor = TextSecondary,
-        title = {
-            Text(
-                text = stringResource(R.string.target_wifi_dialog_title),
-                style = MaterialTheme.typography.titleLarge,
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.target_wifi_dialog_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary,
-                )
-                OutlinedTextField(
-                    value = ssid,
-                    onValueChange = { ssid = it.take(32) },
-                    label = { Text(stringResource(R.string.target_wifi_ssid_label)) },
-                    textStyle = MonoDataStyle,
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().testTag("target_wifi_ssid_input"),
-                )
-                OutlinedTextField(
-                    value = pass,
-                    onValueChange = { pass = it.take(63) },
-                    label = { Text(stringResource(R.string.target_wifi_pass_label)) },
-                    singleLine = true,
-                    visualTransformation = if (showPass) VisualTransformation.None else PasswordVisualTransformation(),
-                    trailingIcon = {
-                        IconButton(onClick = { showPass = !showPass }) {
-                            Icon(
-                                imageVector = if (showPass) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                contentDescription = stringResource(R.string.cd_show_password),
-                            )
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth().testTag("target_wifi_pass_input"),
-                )
-                OutlinedTextField(
-                    value = bssid,
-                    onValueChange = { bssid = it.take(17) },
-                    label = { Text(stringResource(R.string.target_wifi_bssid_label)) },
-                    textStyle = MonoDataStyle,
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().testTag("target_wifi_bssid_input"),
-                )
-                OutlinedTextField(
-                    value = lanUrl,
-                    onValueChange = { lanUrl = it },
-                    label = { Text(stringResource(R.string.target_wifi_lan_label)) },
-                    textStyle = MonoDataStyle,
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().testTag("target_wifi_lan_input"),
-                )
-                TextButton(
-                    onClick = {
-                        ssid = "STADIA_ESP32"
-                        pass = "stadiacast"
-                    },
-                    modifier = Modifier.testTag("target_wifi_defaults_button"),
-                ) {
-                    Text(stringResource(R.string.target_wifi_reset_defaults))
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onSave(ssid, pass, bssid, lanUrl) },
-                modifier = Modifier.testTag("target_wifi_save_button"),
-            ) {
-                Text(stringResource(R.string.action_save))
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.testTag("target_wifi_cancel_button"),
-            ) {
-                Text(stringResource(R.string.action_cancel))
             }
         },
     )

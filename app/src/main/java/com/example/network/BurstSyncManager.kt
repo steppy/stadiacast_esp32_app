@@ -72,6 +72,7 @@ class BurstSyncManager(
     suspend fun <T> runBurst(
         profile: EspProfileEntity,
         readTimeoutSeconds: Long = 10L,
+        timeoutOverrideSeconds: Long? = null,
         onPhaseChange: (BurstSyncPhase) -> Unit = {},
         block: suspend (client: OkHttpClient, baseUrl: String, viaLan: Boolean) -> T,
     ): BurstExecutionResult<T> {
@@ -81,6 +82,7 @@ class BurstSyncManager(
             session = openSession(
                 profile = profile,
                 readTimeoutSeconds = readTimeoutSeconds,
+                timeoutOverrideSeconds = timeoutOverrideSeconds,
                 onPhaseChange = onPhaseChange,
             )
             onPhaseChange(BurstSyncPhase.TRANSFERRING)
@@ -103,6 +105,7 @@ class BurstSyncManager(
     suspend fun openSession(
         profile: EspProfileEntity,
         readTimeoutSeconds: Long = 10L,
+        timeoutOverrideSeconds: Long? = null,
         onPhaseChange: (BurstSyncPhase) -> Unit = {},
     ): BoundWifiSession {
         if (profile.lanUrl.isNotBlank()) {
@@ -123,6 +126,7 @@ class BurstSyncManager(
             return requestScopedWifiSession(
                 profile = profile,
                 readTimeoutSeconds = readTimeoutSeconds,
+                timeoutOverrideSeconds = timeoutOverrideSeconds,
             )
         }
 
@@ -145,6 +149,7 @@ class BurstSyncManager(
     private suspend fun requestScopedWifiSession(
         profile: EspProfileEntity,
         readTimeoutSeconds: Long,
+        timeoutOverrideSeconds: Long? = null,
     ): BoundWifiSession {
         val ssid = profile.apSsid.trim()
         if (ssid.isEmpty()) {
@@ -170,7 +175,9 @@ class BurstSyncManager(
             .setNetworkSpecifier(specifierBuilder.build())
             .build()
 
-        val timeoutMs = profile.syncTimeoutSeconds.coerceIn(5, 30) * 1000L
+        val effectiveSec: Long = timeoutOverrideSeconds?.coerceIn(3L, 30L)
+            ?: profile.syncTimeoutSeconds.toLong().coerceIn(5L, 30L)
+        val timeoutMs = effectiveSec * 1000L
 
         var registeredCallback: ConnectivityManager.NetworkCallback? = null
         val network: Network = try {

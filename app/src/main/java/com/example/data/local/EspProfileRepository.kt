@@ -92,13 +92,20 @@ class EspProfileRepository(
         dao.updateUsbLog(profileId, rawLog)
     }
 
-    suspend fun updateSoftApCredentials(profileId: Long, newSsid: String, newPassphrase: String?) {
-        val existing = dao.getById(profileId) ?: return
+    suspend fun getProfileById(profileId: Long): EspProfileEntity? = dao.getById(profileId)
+
+    suspend fun updateSoftApCredentials(
+        profileId: Long,
+        newSsid: String,
+        newPassphrase: String?,
+    ): EspProfileEntity? {
+        val existing = dao.getById(profileId) ?: return null
         val updated = existing.copy(
             apSsid = newSsid.ifBlank { existing.apSsid },
             apPassphrase = if (!newPassphrase.isNullOrBlank()) newPassphrase else existing.apPassphrase,
         )
         dao.update(updated)
+        return updated
     }
 
     suspend fun updateTargetCredentials(
