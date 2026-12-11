@@ -1,0 +1,357 @@
+<resources>
+    <string name="app_name">StadiaCast ESP32 Bridge</string>
+
+    <!-- Navigation Tabs -->
+    <string name="tab_cockpit">Cockpit</string>
+    <string name="tab_config">Konfiguration</string>
+    <string name="tab_profiles">Profile</string>
+    <string name="tab_help">Hilfe</string>
+
+    <!-- Top Bar Badges -->
+    <string name="badge_live_25hz">Live 25Hz</string>
+    <string name="badge_dual_sta">Dual-STA</string>
+    <string name="badge_burst_sync">Burst-Sync</string>
+
+    <!-- Burst-Sync Phases -->
+    <string name="burst_phase_idle">Bereit</string>
+    <string name="burst_phase_checking_lan">Prüfe Heimnetz-Erreichbarkeit…</string>
+    <string name="burst_phase_requesting_wifi">Verbinde kurz mit ESP32-Adapter-WLAN…</string>
+    <string name="burst_phase_transferring">Übertrage Daten mit ESP32 Adapter…</string>
+    <string name="burst_phase_restoring_wifi">Stelle normales WLAN wieder her…</string>
+    <string name="burst_banner_title">Burst-Sync aktiv</string>
+
+    <!-- Common Actions & Labels -->
+    <string name="action_save">Speichern</string>
+    <string name="action_cancel">Abbrechen</string>
+    <string name="action_close">Schließen</string>
+    <string name="action_refresh">Neu laden</string>
+    <string name="action_discard">Verwerfen</string>
+    <string name="action_delete">Löschen</string>
+    <string name="action_edit">Bearbeiten</string>
+    <string name="action_copy">Kopie</string>
+    <string name="action_activate">Aktivieren</string>
+    <string name="action_open_link">Seite öffnen</string>
+    <string name="cd_dismiss_notice">Hinweis schließen</string>
+    <string name="cd_show_password">Passwort anzeigen</string>
+
+    <!-- Cockpit Screen -->
+    <string name="cockpit_switch_adapter_label">ESP32 Adapter wechseln</string>
+    <string name="cockpit_dual_sta_pill">Dual-STA aktiv • kein Abbruch</string>
+    <string name="cockpit_burst_pill">Burst-Sync • Heim-WLAN geschont</string>
+    <string name="cockpit_legacy_pill">Android &lt;10 • Manuelles WLAN</string>
+    <string name="cockpit_target_wifi_fmt">Ziel-WLAN: %1$s  •  %2$s</string>
+    <string name="cockpit_target_lan_suffix"> (LAN: %1$s)</string>
+    <string name="cockpit_last_sync_fmt">Letzter Abgleich: %1$s (%2$s über %3$s)</string>
+    <string name="cockpit_route_lan">Heim-WLAN</string>
+    <string name="cockpit_route_burst">Burst-Sync</string>
+    <string name="cockpit_no_sync_yet">Noch kein Abgleich gespeichert</string>
+    <string name="cockpit_btn_sync_now">Status per Burst-Sync laden</string>
+    <string name="cockpit_btn_edit_connection">Verbindungsdaten</string>
+    <string name="cockpit_sync_help_hint">Burst-Sync verbindet kurz mit der oben eingestellten Ziel-SSID samt Passwort, liest oder schreibt Einstellungen und gibt dein Heim-WLAN sofort wieder frei.</string>
+
+    <!-- Telemetry -->
+    <string name="telemetry_title">ESP32 Adapter-Telemetrie</string>
+    <string name="telemetry_slot_fmt">Slot: %1$s</string>
+    <string name="telemetry_offline_preview">Offline-Vorschau</string>
+    <string name="telemetry_waiting_first_sync">Warte auf ersten Abgleich</string>
+    <string name="telemetry_connected_multi_fmt">%1$d / %2$d Controller verbunden</string>
+    <string name="telemetry_connected_single">Controller verbunden</string>
+    <string name="telemetry_waiting_controller">Warte auf Controller</string>
+    <string name="telemetry_empty_body">Tippe oben auf „Status per Burst-Sync laden“, um Akku, USB-Modus, Mikrofon, Speicher und BLE-Status direkt vom ESP32 Adapter auszulesen. Danach bleibt dein normales WLAN sofort wieder frei.</string>
+    <string name="stat_battery">Akku</string>
+    <string name="stat_waiting">Wartet…</string>
+    <string name="stat_usb_mode">USB-Modus</string>
+    <string name="stat_headset">3,5 mm Headset</string>
+    <string name="stat_mic">Mikrofon</string>
+    <string name="stat_disabled_coop">Aus (&gt;1P)</string>
+    <string name="stat_headset_plugged">Angeschlossen</string>
+    <string name="stat_headset_builtin">Internes Mic</string>
+    <string name="stat_mic_muted">Stumm</string>
+    <string name="stat_mic_live">Live</string>
+    <string name="player_slot_connected">Verbunden</string>
+    <string name="player_slot_waiting">Wartet</string>
+    <string name="ota_last_msg_fmt">Letzte OTA-Meldung: %1$s</string>
+
+    <!-- Quick Actions -->
+    <string name="quick_actions_title">Schnellaktionen (Burst-Sync)</string>
+    <string name="quick_actions_sub">Einzelbefehle verbinden kurz, senden den Befehl und trennen sofort wieder.</string>
+    <string name="quick_btn_mic_unmute">Mic aktivieren</string>
+    <string name="quick_btn_mic_mute">Mic stumm</string>
+    <string name="quick_btn_rumble">Rumble testen</string>
+    <string name="quick_btn_ble_scan">BLE Scannen &amp; Koppeln</string>
+    <string name="quick_btn_usb_log">USB-Log</string>
+
+    <!-- Live Monitor -->
+    <string name="live_title">Live-Controller-Monitor</string>
+    <string name="live_sub">Pollt mit 25 Hz nur solange aktiv (0 % WLAN-Traffic im Standby).</string>
+    <string name="live_btn_start">Live-Test</string>
+    <string name="live_btn_stop">Stoppen</string>
+    <string name="live_slot_label">Slot:</string>
+    <string name="live_l2_trigger">L2 Trigger</string>
+    <string name="live_r2_trigger">R2 Trigger</string>
+    <string name="live_left_stick">Linker Stick</string>
+    <string name="live_right_stick">Rechter Stick</string>
+
+    <!-- System & Memory -->
+    <string name="sys_memory_title">System &amp; Speicher</string>
+    <string name="sys_uptime_fmt">Laufzeit %1$d s</string>
+    <string name="sys_ble_fmt">BLE: %1$s</string>
+    <string name="sys_dram_fmt">DRAM (%1$d%% belegt • %2$d KB frei)</string>
+    <string name="sys_psram_fmt">PSRAM (%1$s%% belegt • %2$s MB frei)</string>
+    <string name="sys_wifi_summary_fmt">Adapter-AP: %1$s</string>
+    <string name="sys_wifi_home_suffix">  •  Heim-WLAN: %1$s</string>
+
+    <!-- Controller Button Labels -->
+    <string name="btn_up">Hoch</string>
+    <string name="btn_down">Runter</string>
+    <string name="btn_left">Links</string>
+    <string name="btn_right">Rechts</string>
+    <string name="btn_l1">L1</string>
+    <string name="btn_r1">R1</string>
+    <string name="btn_l3">L3</string>
+    <string name="btn_r3">R3</string>
+    <string name="btn_options">Options</string>
+    <string name="btn_menu">Menü</string>
+    <string name="btn_asst">Asst</string>
+    <string name="btn_capture">Capture</string>
+    <string name="btn_stadia">Stadia</string>
+    <string name="btn_a">A</string>
+    <string name="btn_b">B</string>
+    <string name="btn_x">X</string>
+    <string name="btn_y">Y</string>
+
+    <!-- Target Wi-Fi Dialog (Cockpit Inline Edit) -->
+    <string name="target_wifi_dialog_title">Burst-Sync Verbindungsdaten</string>
+    <string name="target_wifi_dialog_desc">Legt fest, nach welcher WLAN-SSID und mit welchem Passwort die App beim Burst-Sync sucht und sich verbindet. (Standard: STADIA_ESP32 / stadiacast)</string>
+    <string name="target_wifi_ssid_label">Such-SSID des ESP32 Adapters</string>
+    <string name="target_wifi_pass_label">Such-Passwort (leer = offen)</string>
+    <string name="target_wifi_bssid_label">Optionale BSSID (MAC, z. B. AA:BB:CC:11:22:33)</string>
+    <string name="target_wifi_lan_label">Optionale Heimnetz-URL (0 ms Wechsel)</string>
+    <string name="target_wifi_reset_defaults">Standardwerte (STADIA_ESP32)</string>
+
+    <!-- Settings / Configuration Screen -->
+    <string name="batch_pending_title_fmt">%1$d Live-Einstellung(en) vorgemerkt</string>
+    <string name="batch_direct_title">Direkt senden per Burst-Sync</string>
+    <string name="batch_pending_desc">Gebündelt in einem einzigen kurzen Burst-Sync ohne Neustart an den ESP32 Adapter übertragen.</string>
+    <string name="batch_direct_desc">Ändere beliebige Parameter unten und sende sie gebündelt per Burst-Sync an %1$s.</string>
+    <string name="batch_send_btn">Per Burst-Sync senden</string>
+
+    <string name="cfg_gamepad_title">Gamepad &amp; Audio</string>
+    <string name="cfg_gamepad_sub">USB-Emulation, Spieler-Slots, Mikrofon, Deadzone, TX-Leistung &amp; Status-LED</string>
+    <string name="cfg_usb_mode_label">USB-Modus</string>
+    <string name="cfg_usb_mode_apply">USB-Modus wechseln &amp; neu starten</string>
+    <string name="cfg_players_label">Spieler-Anzahl (Co-Op EXP)</string>
+    <string name="cfg_players_apply">Spielerzahl übernehmen &amp; neu starten</string>
+    <string name="cfg_mic_mute_title">Mikrofon stummschalten</string>
+    <string name="cfg_mic_mute_sub">Wird im Burst-Sync-Batch übertragen</string>
+    <string name="cfg_mic_gain_label">Mikrofon-Verstärkung (Gain)</string>
+    <string name="cfg_deadzone_label">Stick-Totzone (Deadzone)</string>
+    <string name="cfg_tx_power_label">WLAN-Sendeleistung</string>
+    <string name="cfg_led_preset_label">Status-LED (Board-Vorlage)</string>
+    <string name="cfg_led_custom_item">Benutzerdefinierter Pin / Typ…</string>
+    <string name="cfg_led_custom_selected_fmt">Benutzerdefiniert (Typ %1$d • GPIO %2$d)</string>
+    <string name="cfg_led_type_label">LED-Typ</string>
+    <string name="cfg_led_gpio_label">GPIO-Pin (0–48)</string>
+
+    <!-- USB Modes, Players, TX, LED Labels -->
+    <string name="usb_mode_0">Stadia HID (18d1:9400 + Audio)</string>
+    <string name="usb_mode_1">XInput / Xbox 360 (1209:9401 + Audio)</string>
+    <string name="usb_mode_2">DualShock 4 v2 (054c:09cc + Audio)</string>
+    <string name="usb_mode_3">Switch Pro (057e:2009 • nur HID)</string>
+    <string name="usb_mode_4">PS3 / DualShock 3 (054c:0268 • nur HID)</string>
+    <string name="usb_short_0">Stadia HID</string>
+    <string name="usb_short_1">XInput</string>
+    <string name="usb_short_2">DualShock 4</string>
+    <string name="usb_short_3">Switch Pro</string>
+    <string name="usb_short_4">PS3 (DS3)</string>
+
+    <string name="players_1">1 Spieler (Standard + 48-kHz-USB-Audio)</string>
+    <string name="players_2">2 Spieler (Co-Op EXP, ohne Audio)</string>
+    <string name="players_3">3 Spieler (Co-Op EXP, ohne Audio)</string>
+    <string name="players_4">4 Spieler (Co-Op EXP, ohne Audio)</string>
+
+    <string name="deadzone_0">0 % (Roh)</string>
+    <string name="tx_32">+8 dBm (Kühlster Betrieb)</string>
+    <string name="tx_44">+11 dBm (Stromsparend)</string>
+    <string name="tx_52">+13 dBm (Standard)</string>
+    <string name="tx_64">+16 dBm (Erweitert)</string>
+    <string name="tx_80">+20 dBm (Max. Reichweite)</string>
+
+    <string name="led_preset_0">XIAO ESP32-S3 (GPIO 21, Active-LOW)</string>
+    <string name="led_preset_1">SuperMini / DevKitC-1 / S3-Nano (GPIO 48, WS2812)</string>
+    <string name="led_preset_2">Waveshare S3-Zero (GPIO 21, WS2812)</string>
+    <string name="led_preset_3">DevKitC-1 v1.1 (GPIO 38, WS2812)</string>
+    <string name="led_preset_4">Deaktiviert (Aus)</string>
+
+    <string name="led_type_0">GPIO Active-LOW</string>
+    <string name="led_type_1">GPIO Active-HIGH</string>
+    <string name="led_type_2">WS2812 RGB</string>
+    <string name="led_type_3">Deaktiviert</string>
+
+    <!-- BLE Card -->
+    <string name="cfg_ble_title">Auto-Provisionierung (BLE)</string>
+    <string name="cfg_ble_sub">Überträgt WLAN-Daten automatisch an Stadia Controller im orange blinkenden Setup-Modus.</string>
+    <string name="cfg_ble_auto_label">Auto-Pair Modus</string>
+    <string name="cfg_ble_status_unknown">Status nach Sync sichtbar</string>
+    <string name="cfg_ble_scan_btn">Jetzt nach Controllern scannen &amp; koppeln</string>
+
+    <!-- Home Wi-Fi & GitHub OTA Card -->
+    <string name="cfg_ota_title">Heim-WLAN &amp; Firmware-Updates (OTA)</string>
+    <string name="cfg_ota_sub">Neuestes GitHub-Release vorab über normales Internet laden, per Burst-Sync flashen oder Heim-WLAN-Auto-OTA nutzen.</string>
+    <string name="cfg_github_ota_title">GitHub Firmware-Release (erikb-lab)</string>
+    <string name="cfg_github_ota_versions_fmt">Installiert: %1$s  •  Verfügbar: %2$s</string>
+    <string name="cfg_github_ota_not_checked">Noch nicht geprüft (nutzt normales Internet)</string>
+    <string name="cfg_github_ota_up_to_date">Dein ESP32 Adapter ist bereits aktuell.</string>
+    <string name="cfg_github_ota_update_available">Neuere Firmware-Version auf GitHub verfügbar!</string>
+    <string name="cfg_github_ota_cached_fmt">Lokal zwischengespeichert: %1$s (%2$d KB)</string>
+    <string name="cfg_github_ota_downloading_fmt">Lade Firmware herunter… %1$d %%</string>
+    <string name="cfg_github_btn_check">GitHub prüfen</string>
+    <string name="cfg_github_btn_download">Neueste .bin laden</string>
+    <string name="cfg_github_btn_flash">Geladene Firmware per Burst-Sync flashen</string>
+
+    <string name="cfg_sta_ssid_label">Heim-WLAN SSID (Router)</string>
+    <string name="cfg_sta_ssid_hint">SSID deines Routers</string>
+    <string name="cfg_sta_pass_label">Heim-WLAN Passwort (leer = behalten)</string>
+    <string name="cfg_ota_url_label">Benutzerdefinierte OTA-URL (leer = GitHub Latest)</string>
+    <string name="cfg_sta_save_btn">Heim-WLAN speichern</string>
+    <string name="cfg_sta_ota_btn">Heim-WLAN Auto-OTA</string>
+
+    <string name="cfg_local_ota_title">Lokale Firmware-Datei (.bin)</string>
+    <string name="cfg_local_ota_desc">Wähle stadiacast-esp32.bin (NICHT *-merged.bin). Automatisches Rollback schützt vor fehlerhaften Flashes.</string>
+    <string name="cfg_local_ota_progress_fmt">Übertrage Firmware… %1$d %%</string>
+    <string name="cfg_local_ota_pick_btn">Firmware (.bin) auswählen &amp; flashen</string>
+
+    <!-- ESP32 Adapter SoftAP & System Card -->
+    <string name="cfg_ap_title">WLAN des ESP32 Adapters &amp; System</string>
+    <string name="cfg_ap_sub">Benennt das vom ESP32 Adapter selbst ausgestrahlte WLAN um (aktualisiert das aktive App-Profil automatisch mit).</string>
+    <string name="cfg_ap_ssid_label">SSID des ESP32 Adapters</string>
+    <string name="cfg_ap_pass_label">Adapter-Passwort (8–63 Zeichen, leer = behalten)</string>
+    <string name="cfg_ap_save_btn">Speichern &amp; Neustart</string>
+    <string name="cfg_ap_reset_btn">Reset STADIA_ESP32</string>
+    <string name="cfg_sys_reboot_btn">ESP32 Adapter neu starten</string>
+    <string name="cfg_sys_bootloader_btn">USB-Bootloader</string>
+    <string name="cfg_sys_usb_log_btn">USB-Handshake-Log (JSON) abrufen</string>
+
+    <!-- Confirmation Dialogs -->
+    <string name="dlg_reset_ap_title">WLAN des ESP32 Adapters zurücksetzen?</string>
+    <string name="dlg_reset_ap_msg">Setzt den ESP32 Adapter wieder auf SSID „STADIA_ESP32“ und Passwort „stadiacast“ zurück und startet ihn neu.</string>
+    <string name="dlg_reset_ap_confirm">Zurücksetzen</string>
+    <string name="dlg_sta_ota_title">Heim-WLAN Auto-OTA starten?</string>
+    <string name="dlg_sta_ota_msg">Der ESP32 Adapter startet kurz in den Heim-WLAN-Update-Modus neu, um nach neuer Firmware zu suchen.</string>
+    <string name="dlg_sta_ota_confirm">OTA starten</string>
+    <string name="dlg_reboot_title">ESP32 Adapter neu starten?</string>
+    <string name="dlg_reboot_msg">Der ESP32 Adapter führt einen kurzen Neustart durch. Verbundene Controller verbinden sich danach erneut.</string>
+    <string name="dlg_reboot_confirm">Neu starten</string>
+    <string name="dlg_bootloader_title">USB-ROM-Bootloader aktivieren?</string>
+    <string name="dlg_bootloader_msg">Versetzt den ESP32-S3 in den ROM-Flash-Modus (zum Beenden USB-Stecker ziehen und wieder einstecken).</string>
+    <string name="dlg_bootloader_confirm">Bootloader starten</string>
+    <string name="dlg_usb_log_title">USB-Handshake-Protokoll</string>
+
+    <!-- Profiles Screen -->
+    <string name="profiles_title">ESP32-Adapter-Profile</string>
+    <string name="profiles_sub">Verwalte mehrere StadiaCast ESP32 Adapter im Haushalt mit eigenen Suchdaten, LAN-URLs &amp; Endpunkten.</string>
+    <string name="profiles_count_fmt">%1$d gespeichert</string>
+    <string name="profiles_add_btn">Neues ESP32-Adapter-Profil anlegen</string>
+    <string name="profiles_new_default_name">Neuer ESP32 Adapter</string>
+    <string name="profiles_active_pill">Aktiv</string>
+    <string name="profiles_lan_fmt">LAN-Direkt-URL: %1$s</string>
+    <string name="profiles_meta_fmt">%1$s • Timeout %2$d s</string>
+    <string name="profiles_last_sync_fmt">Letzter Sync: %1$s (%2$s)</string>
+    <string name="profiles_never_synced">Noch nicht synchronisiert</string>
+    <string name="profiles_delete_title">Profil löschen?</string>
+    <string name="profiles_delete_msg_fmt">Möchtest du „%1$s“ inklusive zwischengespeichertem Status dauerhaft entfernen?</string>
+
+    <string name="profiles_burst_guide_title">Wie Burst-Sync dein WLAN schont</string>
+    <string name="profiles_burst_guide_sub">Hintergrund zur Android Peer-to-Peer WLAN-Technik</string>
+    <string name="profiles_burst_guide_body">1. Wenn eine optionale Heimnetz-URL erreichbar ist, kommuniziert die App direkt mit 0 ms Unterbrechung.\n2. Ansonsten fordert sie über Androids WifiNetworkSpecifier kurzzeitig nur das WLAN des ESP32 Adapters an. Dual-STA-Smartphones halten dein normales WLAN dabei parallel aktiv.\n3. Nach Übertragung wird die Anfrage sofort geschlossen – ab dem zweiten Sync merkt sich Android die Bestätigung für eine feste SSID + BSSID automatisch.</string>
+
+    <string name="profile_editor_new_title">Neues ESP32-Adapter-Profil</string>
+    <string name="profile_editor_edit_title">ESP32-Adapter-Profil bearbeiten</string>
+    <string name="profile_field_name">Profilname</string>
+    <string name="profile_field_ssid">Such-SSID des ESP32 Adapters</string>
+    <string name="profile_field_pass">Such-Passwort (leer = offen)</string>
+    <string name="profile_field_bssid">Optionale BSSID (MAC, z. B. AA:BB:CC:11:22:33)</string>
+    <string name="profile_field_base_url">SoftAP Basis-URL (Standard http://192.168.4.1)</string>
+    <string name="profile_field_lan_url">Optionale Heimnetz-URL (0 ms Wechsel)</string>
+    <string name="profile_field_lan_hint">z. B. http://192.168.1.50</string>
+    <string name="profile_field_timeout">Burst-Sync Timeout (Sekunden, 5–30)</string>
+    <string name="profile_field_activate">Direkt als aktiven ESP32 Adapter verwenden</string>
+    <string name="profile_endpoints_toggle">Anpassbare HTTP-Endpunkte</string>
+
+    <!-- Help, Hotkeys & Credits Tab -->
+    <string name="help_hero_title">Dokumentation, Hotkeys &amp; Credits</string>
+    <string name="help_hero_sub">Alle Informationen zu Controller-Hotkeys des Stadia Wireless Adapters, Firmware-Quellen und den Open-Source-Entwicklern dahinter.</string>
+    <string name="help_hotkeys_title">Controller-Hotkeys</string>
+    <string name="help_hotkeys_sub">Dokumentierte Tastenkombinationen direkt auf dem Stadia Controller.</string>
+    <string name="hk_ota_combo">Assistant + Capture + B (2 s halten)</string>
+    <string name="hk_ota_desc">Startet den ESP32 Adapter im Heim-WLAN-Auto-OTA-Modus neu und lädt automatisch die neueste Firmware.</string>
+    <string name="hk_boot_combo">Assistant + Capture + Y (2 s halten)</string>
+    <string name="hk_boot_desc">Versetzt den ESP32-S3 direkt in den USB-ROM-Bootloader-Modus ohne Drücken der Boot-Taste.</string>
+    <string name="hk_ble_combo">Stadia + Y (orange blinkender Setup-Modus)</string>
+    <string name="hk_ble_desc">Versetzt einen Wi-Fi-Stadia-Controller in den Setup-Modus, sodass der ESP32 Adapter ihn automatisch per BLE koppelt.</string>
+    <string name="hk_audio_combo">Assistant / Capture &amp; Audio-Steuerung</string>
+    <string name="hk_audio_desc">Unterstützt das vollständige 17-Tasten-Stadia-HID-Layout, Hardware-Mic-Mute/-Gain (1.0x–2.5x) und Akku-Abfrage; alle versionsspezifischen Kombos stehen auf der Projektseite.</string>
+    <string name="help_hotkeys_open_docs">Vollständige Hotkey-Übersicht öffnen</string>
+
+    <string name="help_credits_title">Open-Source-Projekte &amp; Credits</string>
+    <string name="help_credits_sub">Die eigentliche Entwicklungsarbeit am ESP32-Firmware-Code und dem Stadia-WLAN-Protokoll wurde in diesen Projekten geleistet:</string>
+    <string name="credit_web_title">StadiaCast ESP32 Projektseite &amp; Web-Flasher</string>
+    <string name="credit_web_desc">Offizielle Dokumentation, Hotkey-Liste, 1-Klick-USB-Web-Installer und Release-Übersicht.</string>
+    <string name="credit_esp32_title">erikb-lab / stadiacast-esp32 (GitHub)</string>
+    <string name="credit_esp32_desc">Eigenständige ESP32-S3 USB-C-Adapter-Firmware mit 1000-Hz-Polling, UAC1-Headset-Audio, Co-Op-Modus, BLE-Auto-Pairing und Web-Konfiguration.</string>
+    <string name="credit_upstream_title">jkfran / stadiacast (GitHub)</string>
+    <string name="credit_upstream_desc">Grundlegendes Reverse-Engineering des Google-Stadia-WLAN-Protokolls, auf dem die ESP32-Umsetzung aufbaut.</string>
+
+    <!-- ViewModel Feedback & Errors -->
+    <string name="msg_no_pending_changes">Keine offenen Parameteränderungen.</string>
+    <string name="msg_discarded_changes">Ungespeicherte Änderungen verworfen.</string>
+    <string name="msg_invalid_gpio">LED GPIO-Pin muss zwischen 0 und 48 liegen.</string>
+    <string name="msg_invalid_ap_ssid">SSID des ESP32 Adapters muss 1–32 Zeichen lang sein.</string>
+    <string name="msg_invalid_ap_pass">Passwort des ESP32 Adapters muss leer oder 8–63 Zeichen lang sein.</string>
+    <string name="msg_status_updated">Status aktualisiert</string>
+    <string name="msg_mic_muted">Mikrofon stummgeschaltet</string>
+    <string name="msg_mic_unmuted">Mikrofon aktiviert</string>
+    <string name="msg_settings_sent_fmt">%1$d Einstellung(en) übertragen</string>
+    <string name="msg_usb_mode_saved">USB-Modus gespeichert (ESP32 Adapter startet neu)</string>
+    <string name="msg_players_saved_fmt">%1$dP-Modus gespeichert (ESP32 Adapter startet neu)</string>
+    <string name="msg_sta_saved">Heim-WLAN &amp; OTA-URL gespeichert</string>
+    <string name="msg_softap_saved">ESP32-Adapter-WLAN gespeichert &amp; Profil aktualisiert</string>
+    <string name="msg_softap_saved_detail_fmt">ESP32 Adapter startet mit SSID „%1$s“ neu.</string>
+    <string name="msg_softap_reset">WLAN des ESP32 Adapters auf STADIA_ESP32 zurückgesetzt</string>
+    <string name="msg_ble_triggered">BLE-Scan &amp; Kopplung ausgelöst</string>
+    <string name="msg_sta_ota_started">Heim-WLAN Auto-OTA gestartet</string>
+    <string name="msg_ota_read_error">Firmware-Datei konnte nicht gelesen werden.</string>
+    <string name="msg_ota_flashed_fmt">OTA-Firmware (%1$d KB) geflasht</string>
+    <string name="msg_ota_reboot_detail">ESP32 Adapter startet mit neuer Firmware neu.</string>
+    <string name="msg_ota_upload_failed">OTA-Upload fehlgeschlagen</string>
+    <string name="msg_rumble_sent_fmt">Rumble-Impuls an Spieler %1$d gesendet</string>
+    <string name="msg_rumble_failed">Rumble-Test fehlgeschlagen</string>
+    <string name="msg_bootloader_entered">USB-ROM-Bootloader aktiviert (Neu einstecken zum Beenden)</string>
+    <string name="msg_adapter_rebooting">ESP32 Adapter startet neu</string>
+    <string name="msg_usb_log_failed">USB-Log konnte nicht geladen werden</string>
+    <string name="msg_live_lan">Live-Monitor aktiv über Heim-WLAN (25 Hz).</string>
+    <string name="msg_live_ap">Live-Monitor aktiv. Normales WLAN wird beim Beenden sofort wiederhergestellt.</string>
+    <string name="msg_live_failed">Live-Monitor konnte nicht gestartet werden.</string>
+    <string name="msg_live_stopped">Live-Monitor gestoppt • normales WLAN wiederhergestellt.</string>
+    <string name="msg_profile_switched_fmt">Aktiver ESP32 Adapter auf „%1$s“ gewechselt.</string>
+    <string name="msg_profile_created_fmt">Neues Profil „%1$s“ gespeichert.</string>
+    <string name="msg_profile_updated_fmt">Profil „%1$s“ aktualisiert.</string>
+    <string name="msg_profile_duplicated_fmt">Profil „%1$s“ dupliziert.</string>
+    <string name="msg_profile_deleted_fmt">Profil „%1$s“ gelöscht.</string>
+    <string name="msg_target_wifi_updated">Burst-Sync-Verbindungsdaten aktualisiert.</string>
+    <string name="msg_sync_failed">Verbindung zum ESP32 Adapter fehlgeschlagen.</string>
+    <string name="msg_sync_via_lan_fmt">%1$s (%2$s s • direkt über Heim-WLAN)</string>
+    <string name="msg_sync_via_burst_fmt">%1$s (%2$s s • Burst-Sync abgeschlossen)</string>
+    <string name="msg_gh_checked_fmt">Neuestes GitHub-Release: %1$s</string>
+    <string name="msg_gh_check_failed">GitHub-Release konnte nicht geladen werden (Internetverbindung prüfen).</string>
+    <string name="msg_gh_downloaded_fmt">%1$s heruntergeladen (%2$d KB). Bereit für Burst-Sync OTA.</string>
+    <string name="msg_gh_download_failed">Firmware-Download von GitHub fehlgeschlagen.</string>
+    <string name="msg_no_browser">Keine Browser-App zum Öffnen des Links gefunden.</string>
+
+    <!-- Network Error Messages -->
+    <string name="err_android_legacy_fmt">Unter Android 9 und älter bitte manuell mit dem WLAN „%1$s“ verbinden.</string>
+    <string name="err_missing_ssid">Keine Ziel-SSID für den ESP32 Adapter im Profil hinterlegt.</string>
+    <string name="err_invalid_bssid_fmt">Ungültige BSSID im Profil: %1$s</string>
+    <string name="err_wifi_unavailable_fmt">Verbindung zu „%1$s“ abgelehnt oder nicht in Reichweite.</string>
+    <string name="err_wifi_timeout_fmt">Zeitüberschreitung beim Verbinden mit „%1$s“.</string>
+</resources>

@@ -1,0 +1,6 @@
+{
+  "name": "StadiaCast ESP32 Bridge",
+  "description": "Configure StadiaCast ESP32 wireless adapters natively via Wi-Fi Burst-Sync, with GitHub OTA updates and multi-adapter profiles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
