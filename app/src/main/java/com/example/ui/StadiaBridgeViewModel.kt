@@ -1,6 +1,7 @@
 package com.example.ui
 
 import android.app.Application
+import android.content.Context
 import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
@@ -15,8 +16,6 @@ import com.example.data.model.StadiacastStatus
 import com.example.network.BoundWifiSession
 import com.example.network.BurstSyncManager
 import com.example.network.BurstSyncPhase
-import com.example.network.GitHubFirmwareClient
-import com.example.network.LatestFirmwareRelease
 import com.example.network.StadiacastApiClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -30,7 +29,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.io.File
 import java.util.Locale
 
 enum class CockpitTab {
@@ -75,25 +73,21 @@ data class StadiaBridgeUiState(
     val liveInput: ControllerInputSnapshot = ControllerInputSnapshot(),
     val otaProgress: Float? = null,
     val usbLogModalText: String? = null,
-    val latestRelease: LatestFirmwareRelease? = null,
-    val isCheckingGithub: Boolean = false,
-    val githubDownloadProgress: Float? = null,
-    val cachedFirmwarePath: String? = null,
-    val cachedFirmwareVersion: String? = null,
-    val cachedFirmwareSizeKb: Int = 0,
+    val newerFirmwareWarningDisabled: Boolean = false,
 )
 
 class StadiaBridgeViewModel(application: Application) : AndroidViewModel(application) {
+    private val prefs = application.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val database = AppDatabase.getInstance(application)
     private val repository = EspProfileRepository(database.espProfileDao())
     private val burstSyncManager = BurstSyncManager(application)
     private val apiClient = StadiacastApiClient(repository.moshi)
-    private val githubClient = GitHubFirmwareClient(repository.moshi)
 
     private val _uiState = MutableStateFlow(
         StadiaBridgeUiState(
             dualStaSupported = burstSyncManager.isDualStaSupported(),
             wifiBootstrapSupported = burstSyncManager.isWifiBootstrapSupported(),
+            newerFirmwareWarningDisabled = prefs.getBoolean(PREF_NEWER_FW_WARNING_DISABLED, false),
         )
     )
     val uiState: StateFlow<StadiaBridgeUiState> = _uiState.asStateFlow()
@@ -159,6 +153,20 @@ class StadiaBridgeViewModel(application: Application) : AndroidViewModel(applica
 
     fun showFeedback(message: String, tone: FeedbackTone, detail: String? = null) {
         _uiState.update { it.copy(feedback = FeedbackBanner(message, tone, detail)) }
+    }
+
+    fun setNewerFirmwareWarningDisabled(disabled: Boolean, notifyUser: Boolean = false) {
+        prefs.edit().putBoolean(PREF_NEWER_FW_WARNING_DISABLED, disabled).apply()
+        _uiState.update { state ->
+            state.copy(
+                newerFirmwareWarningDisabled = disabled,
+                feedback = if (disabled && notifyUser) {
+                    FeedbackBanner(str(R.string.msg_fw_warning_disabled), FeedbackTone.INFO)
+                } else {
+                    state.feedback
+                },
+            )
+        }
     }
 
     fun closeUsbLogModal() {
@@ -611,6 +619,8 @@ class StadiaBridgeViewModel(application: Application) : AndroidViewModel(applica
 
     companion object {
         const val SOFTAP_RECONNECT_TIMEOUT_SEC = 20
+        private const val PREFS_NAME = "stadiacast_bridge_prefs"
+        private const val PREF_NEWER_FW_WARNING_DISABLED = "newer_fw_warning_disabled"
     }
 
     fun triggerBleScanAndPair() {
@@ -663,102 +673,6 @@ class StadiaBridgeViewModel(application: Application) : AndroidViewModel(applica
             ) { client, baseUrl, _ ->
                 apiClient.postOtaSta(profile, baseUrl, client)
             }
-        }
-    }
-
-    fun checkLatestGithubRelease() {
-        if (_uiState.value.isCheckingGithub || _uiState.value.githubDownloadProgress != null) return
-        viewModelScope.launch {
-            _uiState.update { it.copy(isCheckingGithub = true, feedback = null) }
-            runCatching { githubClient.fetchLatestRelease() }
-                .onSuccess { release ->
-                    _uiState.update {
-                        it.copy(
-                            isCheckingGithub = false,
-                            latestRelease = release,
-                            feedback = FeedbackBanner(
-                                message = str(R.string.msg_gh_checked_fmt, release.tagName),
-                                tone = FeedbackTone.INFO,
-                            ),
-                        )
-                    }
-                }
-                .onFailure { err ->
-                    _uiState.update {
-                        it.copy(
-                            isCheckingGithub = false,
-                            feedback = FeedbackBanner(
-                                message = str(R.string.msg_gh_check_failed),
-                                tone = FeedbackTone.ERROR,
-                                detail = err.message,
-                            ),
-                        )
-                    }
-                }
-        }
-    }
-
-    fun downloadLatestGithubFirmware() {
-        val release = _uiState.value.latestRelease ?: return
-        if (_uiState.value.githubDownloadProgress != null) return
-
-        viewModelScope.launch {
-            _uiState.update { it.copy(githubDownloadProgress = 0f, feedback = null) }
-            val cacheFile = File(getApplication<Application>().cacheDir, "stadiacast-esp32-latest.bin")
-            runCatching {
-                githubClient.downloadFirmware(release, cacheFile) { progress ->
-                    _uiState.update { it.copy(githubDownloadProgress = progress) }
-                }
-            }.onSuccess { downloadedFile ->
-                val sizeKb = (downloadedFile.length() / 1024L).toInt().coerceAtLeast(1)
-                _uiState.update {
-                    it.copy(
-                        githubDownloadProgress = null,
-                        cachedFirmwarePath = downloadedFile.absolutePath,
-                        cachedFirmwareVersion = release.tagName,
-                        cachedFirmwareSizeKb = sizeKb,
-                        feedback = FeedbackBanner(
-                            message = str(R.string.msg_gh_downloaded_fmt, release.tagName, sizeKb),
-                            tone = FeedbackTone.SUCCESS,
-                        ),
-                    )
-                }
-            }.onFailure { err ->
-                _uiState.update {
-                    it.copy(
-                        githubDownloadProgress = null,
-                        feedback = FeedbackBanner(
-                            message = str(R.string.msg_gh_download_failed),
-                            tone = FeedbackTone.ERROR,
-                            detail = err.message,
-                        ),
-                    )
-                }
-            }
-        }
-    }
-
-    fun flashCachedGithubFirmware() {
-        val path = _uiState.value.cachedFirmwarePath ?: return
-        val file = File(path)
-        if (!file.exists()) {
-            _uiState.update {
-                it.copy(
-                    cachedFirmwarePath = null,
-                    feedback = FeedbackBanner(str(R.string.msg_ota_read_error), FeedbackTone.ERROR),
-                )
-            }
-            return
-        }
-        viewModelScope.launch {
-            val bytes = withContext(Dispatchers.IO) { runCatching { file.readBytes() }.getOrNull() }
-            if (bytes == null || bytes.isEmpty()) {
-                _uiState.update {
-                    it.copy(feedback = FeedbackBanner(str(R.string.msg_ota_read_error), FeedbackTone.ERROR))
-                }
-                return@launch
-            }
-            flashOtaBytes(bytes)
         }
     }
 

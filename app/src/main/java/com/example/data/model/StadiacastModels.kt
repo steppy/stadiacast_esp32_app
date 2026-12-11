@@ -209,3 +209,46 @@ object StadiacastCatalog {
         else -> null
     }
 }
+
+object StadiacastLinks {
+    const val PROJECT_PAGE_URL = "https://erikb-lab.github.io/stadiacast-esp32/"
+    const val GITHUB_ESP32_REPO_URL = "https://github.com/erikb-lab/stadiacast-esp32"
+    const val GITHUB_UPSTREAM_REPO_URL = "https://github.com/jkfran/stadiacast"
+}
+
+object StadiacastVersionInfo {
+    const val KNOWN_FIRMWARE_VERSION = "1.8.10"
+
+    fun parseVersionParts(raw: String?): List<Int>? {
+        val cleaned = raw?.trim()
+            ?.removePrefix("v")
+            ?.removePrefix("V")
+            ?.substringBefore('-')
+            ?.substringBefore('+')
+            ?.substringBefore(' ')
+            ?.trim()
+            ?: return null
+        if (cleaned.isEmpty()) return null
+
+        val parts = cleaned.split('.')
+        val numbers = parts.map { segment ->
+            segment.toIntOrNull()?.takeIf { it >= 0 } ?: return null
+        }
+        return numbers.ifEmpty { null }
+    }
+
+    fun isNewerThanKnown(
+        firmwareVersion: String?,
+        knownVersion: String = KNOWN_FIRMWARE_VERSION,
+    ): Boolean {
+        val current = parseVersionParts(firmwareVersion) ?: return false
+        val known = parseVersionParts(knownVersion) ?: return false
+        val maxLen = maxOf(current.size, known.size)
+        for (i in 0 until maxLen) {
+            val c = current.getOrElse(i) { 0 }
+            val k = known.getOrElse(i) { 0 }
+            if (c != k) return c > k
+        }
+        return false
+    }
+}

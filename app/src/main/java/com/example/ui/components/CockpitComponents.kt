@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -53,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.model.StadiacastVersionInfo
 import com.example.network.BurstSyncPhase
 import com.example.ui.FeedbackBanner
 import com.example.ui.FeedbackTone
@@ -217,6 +220,68 @@ fun BurstSyncBanner(
                 contentDescription = stringResource(R.string.badge_burst_sync),
                 tint = SignalCyan,
             )
+        }
+    }
+}
+
+@Composable
+fun NewerFirmwareWarningBanner(
+    connectedVersion: String?,
+    warningDisabled: Boolean,
+    onDisableWarning: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val isNewer = !warningDisabled && StadiacastVersionInfo.isNewerThanKnown(connectedVersion)
+    AnimatedVisibility(
+        visible = isNewer,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
+        modifier = modifier,
+    ) {
+        val cleanVer = connectedVersion.orEmpty().trim().removePrefix("v").removePrefix("V")
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(StatusAmberBg)
+                .border(1.dp, StatusAmber.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                .padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 6.dp)
+                .testTag("newer_firmware_warning_banner"),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Default.Warning,
+                contentDescription = stringResource(R.string.fw_mismatch_banner_title_fmt, cleanVer),
+                tint = StatusAmber,
+                modifier = Modifier.size(20.dp),
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.fw_mismatch_banner_title_fmt, cleanVer),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = StatusAmber,
+                )
+                Text(
+                    text = stringResource(
+                        R.string.fw_mismatch_banner_body_fmt,
+                        StadiacastVersionInfo.KNOWN_FIRMWARE_VERSION,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextPrimary,
+                )
+            }
+            TextButton(
+                onClick = onDisableWarning,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("disable_newer_fw_warning_button"),
+            ) {
+                Text(
+                    text = stringResource(R.string.fw_mismatch_disable_btn),
+                    color = StatusAmber,
+                )
+            }
         }
     }
 }

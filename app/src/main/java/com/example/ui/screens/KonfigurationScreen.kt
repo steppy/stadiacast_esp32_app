@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -25,14 +26,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Headset
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.SettingsBackupRestore
-import androidx.compose.material.icons.filled.SystemUpdateAlt
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -61,6 +61,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -71,7 +72,9 @@ import com.example.R
 import com.example.data.model.LocalizedOption
 import com.example.data.model.SettingsDraft
 import com.example.data.model.StadiacastCatalog
-import com.example.network.GitHubFirmwareClient
+import com.example.data.model.StadiacastLinks
+import com.example.data.model.StadiacastVersionInfo
+import com.example.ui.FeedbackTone
 import com.example.ui.StadiaBridgeUiState
 import com.example.ui.components.CockpitCard
 import com.example.ui.components.ConfirmActionDialog
@@ -109,9 +112,6 @@ fun KonfigurationScreen(
     onApplyUsbModeAndReboot: () -> Unit,
     onApplyPlayersAndReboot: () -> Unit,
     onScanBle: () -> Unit,
-    onCheckGithubRelease: () -> Unit,
-    onDownloadGithubFirmware: () -> Unit,
-    onFlashGithubFirmware: () -> Unit,
     onSaveStaWifi: () -> Unit,
     onTriggerStaOta: () -> Unit,
     onUploadOtaBinary: (Uri) -> Unit,
@@ -119,11 +119,14 @@ fun KonfigurationScreen(
     onResetSoftAp: () -> Unit,
     onReboot: (Boolean) -> Unit,
     onOpenUsbLog: () -> Unit,
+    onShowFeedback: (String, FeedbackTone) -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     BackHandler(onBack = onNavigateBack)
 
+    val context = LocalContext.current
+    val noBrowserMsg = stringResource(R.string.msg_no_browser)
     var confirmAction by remember { mutableStateOf<PendingConfirmAction?>(null) }
     var showStaPass by remember { mutableStateOf(false) }
     var showApPass by remember { mutableStateOf(false) }
@@ -499,14 +502,14 @@ fun KonfigurationScreen(
             }
         }
 
-        // 3. Home Wi-Fi, GitHub Auto-Download OTA & Local Binary Upload
+        // 3. Home Wi-Fi, Project Website Firmware Link & Local Binary Upload
         CockpitCard {
             SectionHeader(
                 title = stringResource(R.string.cfg_ota_title),
                 subtitle = stringResource(R.string.cfg_ota_sub),
             )
 
-            // GitHub Release Checker & Auto-Download Box
+            // Firmware Project Website Link Box
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -517,126 +520,56 @@ fun KonfigurationScreen(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = stringResource(R.string.cfg_github_ota_title),
+                        text = stringResource(R.string.cfg_fw_website_title),
                         style = MaterialTheme.typography.titleSmall,
                         color = TextPrimary,
                     )
                     val installedVer = state.cachedStatus?.version?.takeIf { it.isNotBlank() }?.let { "v$it" } ?: "--"
-                    val latestRelease = state.latestRelease
-                    if (latestRelease == null) {
-                        Text(
-                            text = stringResource(R.string.cfg_github_ota_not_checked),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary,
-                        )
-                    } else {
-                        Text(
-                            text = stringResource(R.string.cfg_github_ota_versions_fmt, installedVer, latestRelease.tagName),
-                            style = MonoDataStyle,
-                            color = SignalCyan,
-                        )
-                        val isNewer = GitHubFirmwareClient.isNewerVersion(
-                            state.cachedStatus?.version,
-                            latestRelease.tagName,
-                        )
-                        Text(
-                            text = stringResource(
-                                if (isNewer) R.string.cfg_github_ota_update_available else R.string.cfg_github_ota_up_to_date
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (isNewer) StatusAmber else StatusEmerald,
-                        )
-                    }
-
-                    if (state.githubDownloadProgress != null) {
-                        val pct = (state.githubDownloadProgress * 100).toInt()
-                        LinearProgressIndicator(
-                            progress = { state.githubDownloadProgress },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(8.dp)
-                                .clip(RoundedCornerShape(99.dp)),
-                            color = SignalCyan,
-                            trackColor = CarbonSurfaceHigh,
-                        )
-                        Text(
-                            text = stringResource(R.string.cfg_github_ota_downloading_fmt, pct),
-                            style = MonoDataStyle,
-                            color = SignalCyan,
-                        )
-                    }
-
-                    if (state.cachedFirmwarePath != null && state.cachedFirmwareVersion != null) {
-                        Text(
-                            text = stringResource(
-                                R.string.cfg_github_ota_cached_fmt,
-                                state.cachedFirmwareVersion,
-                                state.cachedFirmwareSizeKb,
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = StatusEmerald,
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        OutlinedButton(
-                            onClick = onCheckGithubRelease,
-                            enabled = !state.isCheckingGithub && state.githubDownloadProgress == null,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp)
-                                .testTag("check_github_release_button"),
-                        ) {
-                            Icon(
-                                Icons.Default.SystemUpdateAlt,
-                                contentDescription = stringResource(R.string.cfg_github_btn_check),
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.cfg_github_btn_check))
-                        }
-
-                        if (latestRelease != null) {
-                            OutlinedButton(
-                                onClick = onDownloadGithubFirmware,
-                                enabled = state.githubDownloadProgress == null && !state.isCheckingGithub,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .testTag("download_github_ota_button"),
-                            ) {
-                                Icon(
-                                    Icons.Default.CloudDownload,
-                                    contentDescription = stringResource(R.string.cfg_github_btn_download),
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(stringResource(R.string.cfg_github_btn_download))
+                    Text(
+                        text = stringResource(R.string.cfg_fw_website_installed_fmt, installedVer),
+                        style = MonoDataStyle,
+                        color = SignalCyan,
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.cfg_fw_website_known_fmt,
+                            StadiacastVersionInfo.KNOWN_FIRMWARE_VERSION,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary,
+                    )
+                    Text(
+                        text = stringResource(R.string.cfg_fw_website_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary,
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            val opened = runCatching {
+                                val intent = Intent(
+                                    Intent.ACTION_VIEW,
+                                    Uri.parse(StadiacastLinks.PROJECT_PAGE_URL),
+                                ).apply {
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                                context.startActivity(intent)
+                            }.isSuccess
+                            if (!opened) {
+                                onShowFeedback(noBrowserMsg, FeedbackTone.ERROR)
                             }
-                        }
-                    }
-
-                    if (state.cachedFirmwarePath != null) {
-                        Button(
-                            onClick = onFlashGithubFirmware,
-                            enabled = !state.isBusy && state.githubDownloadProgress == null,
-                            colors = ButtonDefaults.buttonColors(containerColor = StadiaCoral),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .testTag("flash_github_ota_button"),
-                        ) {
-                            Icon(
-                                Icons.Default.CloudUpload,
-                                contentDescription = stringResource(R.string.cfg_github_btn_flash),
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.cfg_github_btn_flash))
-                        }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("open_firmware_website_button"),
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.OpenInNew,
+                            contentDescription = stringResource(R.string.cfg_fw_website_btn),
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.cfg_fw_website_btn))
                     }
                 }
             }

@@ -2,9 +2,9 @@ package com.example
 
 import com.example.data.model.ControllerInputSnapshot
 import com.example.data.model.SettingsDraft
+import com.example.data.model.StadiacastLinks
 import com.example.data.model.StadiacastStatus
-import com.example.network.GitHubFirmwareClient
-import com.example.network.GitHubReleaseDto
+import com.example.data.model.StadiacastVersionInfo
 import com.example.network.StadiacastApiClient
 import com.example.ui.CockpitTab
 import com.example.ui.StadiaBridgeUiState
@@ -108,41 +108,35 @@ class StadiacastModelsTest {
     }
 
     @Test
-    fun `parses github release dto and compares firmware versions`() {
-        val releaseJson = """
-            {
-              "tag_name": "v1.9.0",
-              "name": "v1.9.0",
-              "html_url": "https://github.com/erikb-lab/stadiacast-esp32/releases/tag/v1.9.0",
-              "published_at": "2026-04-01T12:00:00Z",
-              "assets": [
-                {
-                  "name": "stadiacast-esp32.bin",
-                  "browser_download_url": "https://github.com/erikb-lab/stadiacast-esp32/releases/download/v1.9.0/stadiacast-esp32.bin",
-                  "size": 1048576
-                }
-              ]
-            }
-        """.trimIndent()
+    fun `stadiacast links point to official project page and github repos`() {
+        assertEquals("https://erikb-lab.github.io/stadiacast-esp32/", StadiacastLinks.PROJECT_PAGE_URL)
+        assertEquals("https://github.com/erikb-lab/stadiacast-esp32", StadiacastLinks.GITHUB_ESP32_REPO_URL)
+        assertEquals("https://github.com/jkfran/stadiacast", StadiacastLinks.GITHUB_UPSTREAM_REPO_URL)
+    }
 
-        val release = moshi.adapter(GitHubReleaseDto::class.java).fromJson(releaseJson)
-        assertNotNull(release)
-        release!!
-        assertEquals("v1.9.0", release.tagName)
-        assertEquals(1, release.assets.size)
-        assertEquals("stadiacast-esp32.bin", release.assets[0].name)
+    @Test
+    fun `detects firmware newer than known baseline 1_8_10 correctly`() {
+        assertEquals("1.8.10", StadiacastVersionInfo.KNOWN_FIRMWARE_VERSION)
+        assertFalse(StadiacastVersionInfo.isNewerThanKnown("1.8.10"))
+        assertFalse(StadiacastVersionInfo.isNewerThanKnown("v1.8.10"))
+        assertFalse(StadiacastVersionInfo.isNewerThanKnown("1.8.9"))
+        assertFalse(StadiacastVersionInfo.isNewerThanKnown("1.8.8"))
+        assertFalse(StadiacastVersionInfo.isNewerThanKnown(null))
+        assertFalse(StadiacastVersionInfo.isNewerThanKnown(""))
+        assertFalse(StadiacastVersionInfo.isNewerThanKnown("unknown"))
 
-        assertEquals("1.9.0", GitHubFirmwareClient.normalizeVersion("v1.9.0-rc1"))
-        assertTrue(GitHubFirmwareClient.isNewerVersion("1.8.8", "v1.9.0"))
-        assertTrue(GitHubFirmwareClient.isNewerVersion(null, "v1.9.0"))
-        assertFalse(GitHubFirmwareClient.isNewerVersion("1.9.0", "v1.9.0"))
-        assertFalse(GitHubFirmwareClient.isNewerVersion("1.9.2", "v1.9.0"))
+        assertTrue(StadiacastVersionInfo.isNewerThanKnown("1.8.11"))
+        assertTrue(StadiacastVersionInfo.isNewerThanKnown("v1.9.0"))
+        assertTrue(StadiacastVersionInfo.isNewerThanKnown("1.9"))
+        assertTrue(StadiacastVersionInfo.isNewerThanKnown("v1.9.0-rc1"))
+        assertTrue(StadiacastVersionInfo.isNewerThanKnown("2.0.0"))
     }
 
     @Test
     fun `default ui state starts in simple mode with three tabs and 20s softap timeout`() {
         val defaultState = StadiaBridgeUiState()
         assertFalse(defaultState.isAdvancedMode)
+        assertFalse(defaultState.newerFirmwareWarningDisabled)
         assertEquals(listOf(CockpitTab.COCKPIT, CockpitTab.KONFIGURATION, CockpitTab.HELP), CockpitTab.entries)
         assertEquals(20, StadiaBridgeViewModel.SOFTAP_RECONNECT_TIMEOUT_SEC)
     }

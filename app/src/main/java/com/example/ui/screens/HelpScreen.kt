@@ -26,22 +26,29 @@ import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Gamepad
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
 import com.example.R
-import com.example.network.GitHubFirmwareClient
+import com.example.data.model.StadiacastLinks
+import com.example.data.model.StadiacastVersionInfo
 import com.example.ui.FeedbackTone
 import com.example.ui.StadiaBridgeUiState
 import com.example.ui.components.CockpitCard
@@ -52,6 +59,9 @@ import com.example.ui.theme.MonoDataStyle
 import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.SignalCyan
 import com.example.ui.theme.StadiaCoral
+import com.example.ui.theme.StatusAmber
+import com.example.ui.theme.StatusEmerald
+import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 
@@ -60,6 +70,7 @@ fun HelpScreen(
     state: StadiaBridgeUiState,
     onShowFeedback: (String, FeedbackTone) -> Unit,
     onDismissFeedback: () -> Unit,
+    onToggleNewerFirmwareWarning: (Boolean) -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -109,6 +120,80 @@ fun HelpScreen(
             }
         }
 
+        // App Version & Known Firmware Baseline Card
+        CockpitCard {
+            SectionHeader(
+                title = stringResource(R.string.help_version_title),
+                subtitle = stringResource(R.string.help_version_sub),
+            )
+            val adapterVer = state.cachedStatus?.version?.takeIf { it.isNotBlank() }?.let { "v$it" } ?: "--"
+            val isNewer = StadiacastVersionInfo.isNewerThanKnown(state.cachedStatus?.version)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                VersionMetricBox(
+                    label = stringResource(R.string.help_version_app_label),
+                    value = "v${BuildConfig.VERSION_NAME}",
+                    accent = TextPrimary,
+                    modifier = Modifier.weight(1f),
+                )
+                VersionMetricBox(
+                    label = stringResource(R.string.help_version_known_fw_label),
+                    value = "v${StadiacastVersionInfo.KNOWN_FIRMWARE_VERSION}",
+                    accent = SignalCyan,
+                    modifier = Modifier.weight(1f),
+                )
+                VersionMetricBox(
+                    label = stringResource(R.string.help_version_connected_fw_label),
+                    value = adapterVer,
+                    accent = if (isNewer) StatusAmber else StatusEmerald,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Verified,
+                        contentDescription = stringResource(R.string.help_version_warning_toggle_title),
+                        tint = if (state.newerFirmwareWarningDisabled) TextMuted else StatusAmber,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.help_version_warning_toggle_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = TextPrimary,
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.help_version_warning_toggle_sub,
+                                StadiacastVersionInfo.KNOWN_FIRMWARE_VERSION,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary,
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Switch(
+                    checked = !state.newerFirmwareWarningDisabled,
+                    onCheckedChange = { enabled -> onToggleNewerFirmwareWarning(!enabled) },
+                    colors = SwitchDefaults.colors(checkedThumbColor = StatusAmber),
+                    modifier = Modifier.testTag("newer_fw_warning_switch"),
+                )
+            }
+        }
+
         // Documented Controller Hotkeys
         CockpitCard {
             SectionHeader(
@@ -134,7 +219,7 @@ fun HelpScreen(
             )
 
             OutlinedButton(
-                onClick = { launchExternalUrl(GitHubFirmwareClient.PROJECT_PAGE_URL) },
+                onClick = { launchExternalUrl(StadiacastLinks.PROJECT_PAGE_URL) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
@@ -159,33 +244,66 @@ fun HelpScreen(
 
             CreditLinkCard(
                 title = stringResource(R.string.credit_web_title),
-                url = GitHubFirmwareClient.PROJECT_PAGE_URL,
+                url = StadiacastLinks.PROJECT_PAGE_URL,
                 description = stringResource(R.string.credit_web_desc),
                 icon = Icons.Default.Language,
                 testTag = "credit_project_page_card",
-                onClick = { launchExternalUrl(GitHubFirmwareClient.PROJECT_PAGE_URL) },
+                onClick = { launchExternalUrl(StadiacastLinks.PROJECT_PAGE_URL) },
             )
 
             CreditLinkCard(
                 title = stringResource(R.string.credit_esp32_title),
-                url = GitHubFirmwareClient.GITHUB_ESP32_REPO_URL,
+                url = StadiacastLinks.GITHUB_ESP32_REPO_URL,
                 description = stringResource(R.string.credit_esp32_desc),
                 icon = Icons.Default.Code,
                 testTag = "credit_erikb_repo_card",
-                onClick = { launchExternalUrl(GitHubFirmwareClient.GITHUB_ESP32_REPO_URL) },
+                onClick = { launchExternalUrl(StadiacastLinks.GITHUB_ESP32_REPO_URL) },
             )
 
             CreditLinkCard(
                 title = stringResource(R.string.credit_upstream_title),
-                url = GitHubFirmwareClient.GITHUB_UPSTREAM_REPO_URL,
+                url = StadiacastLinks.GITHUB_UPSTREAM_REPO_URL,
                 description = stringResource(R.string.credit_upstream_desc),
                 icon = Icons.Default.Gamepad,
                 testTag = "credit_jkfran_repo_card",
-                onClick = { launchExternalUrl(GitHubFirmwareClient.GITHUB_UPSTREAM_REPO_URL) },
+                onClick = { launchExternalUrl(StadiacastLinks.GITHUB_UPSTREAM_REPO_URL) },
             )
         }
 
         Spacer(modifier = Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun VersionMetricBox(
+    label: String,
+    value: String,
+    accent: Color,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(ObsidianBg)
+            .border(1.dp, HairlineBorder, RoundedCornerShape(10.dp))
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = TextSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = value,
+            style = MonoDataStyle,
+            fontWeight = FontWeight.SemiBold,
+            color = accent,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

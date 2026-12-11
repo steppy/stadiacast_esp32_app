@@ -206,19 +206,14 @@
     <string name="cfg_ble_status_unknown">Status visible after sync</string>
     <string name="cfg_ble_scan_btn">Scan &amp; Pair Controllers Now</string>
 
-    <!-- Home Wi-Fi & GitHub OTA Card -->
+    <!-- Home Wi-Fi & Firmware Website / Local OTA Card -->
     <string name="cfg_ota_title">Home Wi-Fi &amp; Firmware Updates (OTA)</string>
-    <string name="cfg_ota_sub">Download the latest release from GitHub over normal internet, flash via Burst-Sync, or configure Home Wi-Fi Auto-OTA.</string>
-    <string name="cfg_github_ota_title">GitHub Firmware Release (erikb-lab)</string>
-    <string name="cfg_github_ota_versions_fmt">Installed: %1$s  •  Latest: %2$s</string>
-    <string name="cfg_github_ota_not_checked">Not checked yet (uses normal internet)</string>
-    <string name="cfg_github_ota_up_to_date">ESP32 Adapter is already up to date.</string>
-    <string name="cfg_github_ota_update_available">Newer firmware version available on GitHub!</string>
-    <string name="cfg_github_ota_cached_fmt">Cached locally: %1$s (%2$d KB)</string>
-    <string name="cfg_github_ota_downloading_fmt">Downloading firmware… %1$d%%</string>
-    <string name="cfg_github_btn_check">Check GitHub</string>
-    <string name="cfg_github_btn_download">Download Latest .bin</string>
-    <string name="cfg_github_btn_flash">Flash Downloaded Firmware via Burst-Sync</string>
+    <string name="cfg_ota_sub">Download the board-specific .bin from the project website, flash it locally below, or run Home Wi-Fi Auto-OTA.</string>
+    <string name="cfg_fw_website_title">Latest Firmware (Project Website)</string>
+    <string name="cfg_fw_website_installed_fmt">Currently installed: %1$s</string>
+    <string name="cfg_fw_website_known_fmt">App verified up to firmware v%1$s</string>
+    <string name="cfg_fw_website_desc">Latest builds are published on the project page under \"Select Your ESP32-S3 Board Variant\". Because multiple boards share the same LED pin (e.g. SuperMini, DevKitC-1, and S3-Nano all use GPIO 48), please select your exact board on the website, download the .bin file, and flash it below.</string>
+    <string name="cfg_fw_website_btn">Open Firmware Download Page</string>
 
     <string name="cfg_sta_ssid_label">Home Wi-Fi SSID (Router)</string>
     <string name="cfg_sta_ssid_hint">Your router SSID</string>
@@ -313,6 +308,19 @@
     <string name="credit_upstream_title">jkfran / stadiacast (GitHub)</string>
     <string name="credit_upstream_desc">Foundational reverse-engineering of the Google Stadia Wi-Fi controller protocol that made standalone ESP32 firmware possible.</string>
 
+    <!-- App Version & Firmware Compatibility -->
+    <string name="fw_mismatch_banner_title_fmt">Newer firmware detected (v%1$s)</string>
+    <string name="fw_mismatch_banner_body_fmt">Verified up to firmware v%1$s. Some settings cannot be guaranteed to work as intended.</string>
+    <string name="fw_mismatch_disable_btn">Disable</string>
+    <string name="help_version_title">App Version &amp; Compatibility</string>
+    <string name="help_version_sub">Installed app version and latest known ESP32 firmware tested with this app.</string>
+    <string name="help_version_app_label">App Version</string>
+    <string name="help_version_known_fw_label">Known Firmware</string>
+    <string name="help_version_connected_fw_label">Active Adapter</string>
+    <string name="help_version_warning_toggle_title">Newer firmware warning</string>
+    <string name="help_version_warning_toggle_sub">Notify when connected to firmware newer than v%1$s</string>
+    <string name="msg_fw_warning_disabled">Newer firmware notice disabled (re-enable anytime in Help).</string>
+
     <!-- ViewModel Feedback & Errors -->
     <string name="msg_no_pending_changes">No pending parameter changes.</string>
     <string name="msg_discarded_changes">Unsaved changes discarded.</string>
@@ -359,10 +367,6 @@
     <string name="msg_sync_failed">Connection to ESP32 Adapter failed.</string>
     <string name="msg_sync_via_lan_fmt">%1$s (%2$s s • direct via Home Wi-Fi)</string>
     <string name="msg_sync_via_burst_fmt">%1$s (%2$s s • Burst-Sync complete)</string>
-    <string name="msg_gh_checked_fmt">Latest GitHub release: %1$s</string>
-    <string name="msg_gh_check_failed">Could not fetch GitHub release info (check internet connection).</string>
-    <string name="msg_gh_downloaded_fmt">Downloaded %1$s (%2$d KB). Ready for Burst-Sync OTA.</string>
-    <string name="msg_gh_download_failed">Firmware download from GitHub failed.</string>
     <string name="msg_no_browser">No browser app available to open link.</string>
 
     <!-- Network Error Messages -->

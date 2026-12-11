@@ -206,19 +206,14 @@
     <string name="cfg_ble_status_unknown">Status nach Sync sichtbar</string>
     <string name="cfg_ble_scan_btn">Jetzt nach Controllern scannen &amp; koppeln</string>
 
-    <!-- Home Wi-Fi & GitHub OTA Card -->
+    <!-- Home Wi-Fi & Firmware Website / Local OTA Card -->
     <string name="cfg_ota_title">Heim-WLAN &amp; Firmware-Updates (OTA)</string>
-    <string name="cfg_ota_sub">Neuestes GitHub-Release vorab über normales Internet laden, per Burst-Sync flashen oder Heim-WLAN-Auto-OTA nutzen.</string>
-    <string name="cfg_github_ota_title">GitHub Firmware-Release (erikb-lab)</string>
-    <string name="cfg_github_ota_versions_fmt">Installiert: %1$s  •  Verfügbar: %2$s</string>
-    <string name="cfg_github_ota_not_checked">Noch nicht geprüft (nutzt normales Internet)</string>
-    <string name="cfg_github_ota_up_to_date">Dein ESP32 Adapter ist bereits aktuell.</string>
-    <string name="cfg_github_ota_update_available">Neuere Firmware-Version auf GitHub verfügbar!</string>
-    <string name="cfg_github_ota_cached_fmt">Lokal zwischengespeichert: %1$s (%2$d KB)</string>
-    <string name="cfg_github_ota_downloading_fmt">Lade Firmware herunter… %1$d %%</string>
-    <string name="cfg_github_btn_check">GitHub prüfen</string>
-    <string name="cfg_github_btn_download">Neueste .bin laden</string>
-    <string name="cfg_github_btn_flash">Geladene Firmware per Burst-Sync flashen</string>
+    <string name="cfg_ota_sub">Lade die passende .bin-Datei von der Projektseite, flashe sie unten lokal per Burst-Sync oder nutze Heim-WLAN-Auto-OTA.</string>
+    <string name="cfg_fw_website_title">Aktuelle Firmware (Projektseite)</string>
+    <string name="cfg_fw_website_installed_fmt">Aktuell installiert: %1$s</string>
+    <string name="cfg_fw_website_known_fmt">App geprüft bis Firmware v%1$s</string>
+    <string name="cfg_fw_website_desc">Die neueste Firmware erscheint auf der Projektseite unter „Select Your ESP32-S3 Board Variant“. Da sich mehrere Boards denselben LED-Pin teilen (z. B. SuperMini, DevKitC-1 und S3-Nano auf GPIO 48), wähle bitte dein genaues Board auf der Website aus, lade die .bin-Datei herunter und flashe sie unten.</string>
+    <string name="cfg_fw_website_btn">Firmware-Website öffnen</string>
 
     <string name="cfg_sta_ssid_label">Heim-WLAN SSID (Router)</string>
     <string name="cfg_sta_ssid_hint">SSID deines Routers</string>
@@ -313,6 +308,19 @@
     <string name="credit_upstream_title">jkfran / stadiacast (GitHub)</string>
     <string name="credit_upstream_desc">Grundlegendes Reverse-Engineering des Google-Stadia-WLAN-Protokolls, auf dem die ESP32-Umsetzung aufbaut.</string>
 
+    <!-- App Version & Firmware Compatibility -->
+    <string name="fw_mismatch_banner_title_fmt">Neuere Firmware erkannt (v%1$s)</string>
+    <string name="fw_mismatch_banner_body_fmt">Geprüft bis Firmware v%1$s. Es kann nicht garantiert werden, dass alle Optionen wie vorgesehen funktionieren.</string>
+    <string name="fw_mismatch_disable_btn">Deaktivieren</string>
+    <string name="help_version_title">App-Version &amp; Kompatibilität</string>
+    <string name="help_version_sub">Installierte App-Version und zuletzt bekannter getesteter ESP32-Firmware-Stand.</string>
+    <string name="help_version_app_label">App-Version</string>
+    <string name="help_version_known_fw_label">Bekannte Firmware</string>
+    <string name="help_version_connected_fw_label">Aktiver Adapter</string>
+    <string name="help_version_warning_toggle_title">Hinweis bei neuerer Firmware</string>
+    <string name="help_version_warning_toggle_sub">Benachrichtigen, wenn der Adapter eine Firmware neuer als v%1$s nutzt</string>
+    <string name="msg_fw_warning_disabled">Hinweis bei neuerer Firmware deaktiviert (jederzeit unter Hilfe wieder aktivierbar).</string>
+
     <!-- ViewModel Feedback & Errors -->
     <string name="msg_no_pending_changes">Keine offenen Parameteränderungen.</string>
     <string name="msg_discarded_changes">Ungespeicherte Änderungen verworfen.</string>
@@ -359,10 +367,6 @@
     <string name="msg_sync_failed">Verbindung zum ESP32 Adapter fehlgeschlagen.</string>
     <string name="msg_sync_via_lan_fmt">%1$s (%2$s s • direkt über Heim-WLAN)</string>
     <string name="msg_sync_via_burst_fmt">%1$s (%2$s s • Burst-Sync abgeschlossen)</string>
-    <string name="msg_gh_checked_fmt">Neuestes GitHub-Release: %1$s</string>
-    <string name="msg_gh_check_failed">GitHub-Release konnte nicht geladen werden (Internetverbindung prüfen).</string>
-    <string name="msg_gh_downloaded_fmt">%1$s heruntergeladen (%2$d KB). Bereit für Burst-Sync OTA.</string>
-    <string name="msg_gh_download_failed">Firmware-Download von GitHub fehlgeschlagen.</string>
     <string name="msg_no_browser">Keine Browser-App zum Öffnen des Links gefunden.</string>
 
     <!-- Network Error Messages -->

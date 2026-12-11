@@ -73,6 +73,7 @@ import com.example.ui.components.AdapterControlBar
 import com.example.ui.components.AdapterSwitcherSheet
 import com.example.ui.components.BurstSyncBanner
 import com.example.ui.components.FeedbackBannerCard
+import com.example.ui.components.NewerFirmwareWarningBanner
 import com.example.ui.components.SoftApReconnectBanner
 import com.example.ui.components.UsbLogDialog
 import com.example.ui.screens.CockpitScreen
@@ -265,6 +266,9 @@ fun StadiaBridgeApp(
                             state = state,
                             onShowFeedback = viewModel::showFeedback,
                             onDismissFeedback = viewModel::dismissFeedback,
+                            onToggleNewerFirmwareWarning = { disabled ->
+                                viewModel.setNewerFirmwareWarningDisabled(disabled, notifyUser = false)
+                            },
                             onNavigateBack = { viewModel.selectTab(CockpitTab.COCKPIT) },
                             modifier = contentModifier,
                         )
@@ -286,6 +290,13 @@ fun StadiaBridgeApp(
                                     isBusy = state.isBusy,
                                     onOpenSwitcher = { showAdapterSwitcher = true },
                                     onSyncNow = viewModel::syncStatus,
+                                )
+                                NewerFirmwareWarningBanner(
+                                    connectedVersion = state.cachedStatus?.version,
+                                    warningDisabled = state.newerFirmwareWarningDisabled,
+                                    onDisableWarning = {
+                                        viewModel.setNewerFirmwareWarningDisabled(disabled = true, notifyUser = true)
+                                    },
                                 )
                                 SoftApReconnectBanner(status = state.softApReconnect)
                                 BurstSyncBanner(phase = state.burstPhase)
@@ -320,9 +331,6 @@ fun StadiaBridgeApp(
                                         onApplyUsbModeAndReboot = viewModel::applyUsbModeAndReboot,
                                         onApplyPlayersAndReboot = viewModel::applyPlayersAndReboot,
                                         onScanBle = viewModel::triggerBleScanAndPair,
-                                        onCheckGithubRelease = viewModel::checkLatestGithubRelease,
-                                        onDownloadGithubFirmware = viewModel::downloadLatestGithubFirmware,
-                                        onFlashGithubFirmware = viewModel::flashCachedGithubFirmware,
                                         onSaveStaWifi = viewModel::saveStaWifiAndOtaUrl,
                                         onTriggerStaOta = viewModel::triggerStaOta,
                                         onUploadOtaBinary = viewModel::uploadOtaFirmware,
@@ -330,6 +338,7 @@ fun StadiaBridgeApp(
                                         onResetSoftAp = viewModel::resetSoftApToDefault,
                                         onReboot = viewModel::rebootAdapter,
                                         onOpenUsbLog = viewModel::loadUsbHandshakeLog,
+                                        onShowFeedback = viewModel::showFeedback,
                                         onNavigateBack = { viewModel.selectTab(CockpitTab.COCKPIT) },
                                     )
 
