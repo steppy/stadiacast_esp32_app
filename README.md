@@ -16,4 +16,4 @@
 All ESP32 firmware and protocol work belongs to the open-source authors of the underlying projects:
 - **Project Page & Docs:** [erikb-lab.github.io/stadiacast-esp32](https://erikb-lab.github.io/stadiacast-esp32/)
 - **ESP32 Wireless Adapter Firmware:** [github.com/erikb-lab/stadiacast-esp32](https://github.com/erikb-lab/stadiacast-esp32)
-- **Original StadiaCast Project:** [github.com/jkfran/stadiacast](https://github.com/jkfran/stadiacast)
+- **Original StadiaCast Project that, through its reverse engineering, laid the foundation for everything.:** [github.com/jkfran/stadiacast](https://github.com/jkfran/stadiacast)
