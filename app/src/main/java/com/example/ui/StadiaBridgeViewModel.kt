@@ -65,6 +65,7 @@ data class StadiaBridgeUiState(
     val burstPhase: BurstSyncPhase = BurstSyncPhase.IDLE,
     val softApReconnect: SoftApReconnectStatus? = null,
     val isBusy: Boolean = false,
+    val isSyncing: Boolean = false,
     val dualStaSupported: Boolean = false,
     val wifiBootstrapSupported: Boolean = true,
     val feedback: FeedbackBanner? = null,
@@ -220,23 +221,28 @@ class StadiaBridgeViewModel(application: Application) : AndroidViewModel(applica
         if (_uiState.value.isBusy) return
 
         viewModelScope.launch {
-            runManagedAction(
-                profile = profile,
-                onSuccess = { (status, rawJson), durationMs, viaLan ->
-                    repository.saveStatusSnapshot(profile.id, status, rawJson, durationMs, viaLan)
-                    _uiState.update {
-                        it.copy(
-                            cachedStatus = status,
-                            draft = SettingsDraft.fromStatus(status),
-                            feedback = FeedbackBanner(
-                                message = formatSyncSuccess(str(R.string.msg_status_updated), durationMs, viaLan),
-                                tone = FeedbackTone.SUCCESS,
-                            ),
-                        )
-                    }
-                },
-            ) { client, baseUrl, _ ->
-                apiClient.fetchStatus(profile, baseUrl, client)
+            _uiState.update { it.copy(isSyncing = true) }
+            try {
+                runManagedAction(
+                    profile = profile,
+                    onSuccess = { (status, rawJson), durationMs, viaLan ->
+                        repository.saveStatusSnapshot(profile.id, status, rawJson, durationMs, viaLan)
+                        _uiState.update {
+                            it.copy(
+                                cachedStatus = status,
+                                draft = SettingsDraft.fromStatus(status),
+                                feedback = FeedbackBanner(
+                                    message = formatSyncSuccess(str(R.string.msg_status_updated), durationMs, viaLan),
+                                    tone = FeedbackTone.SUCCESS,
+                                ),
+                            )
+                        }
+                    },
+                ) { client, baseUrl, _ ->
+                    apiClient.fetchStatus(profile, baseUrl, client)
+                }
+            } finally {
+                _uiState.update { it.copy(isSyncing = false) }
             }
         }
     }

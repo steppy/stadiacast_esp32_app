@@ -145,6 +145,7 @@ class StadiacastModelsTest {
     fun `default ui state starts in simple mode with three tabs and 20s softap timeout`() {
         val defaultState = StadiaBridgeUiState()
         assertFalse(defaultState.isAdvancedMode)
+        assertFalse(defaultState.isSyncing)
         assertFalse(defaultState.newerFirmwareWarningDisabled)
         assertEquals(listOf(CockpitTab.COCKPIT, CockpitTab.KONFIGURATION, CockpitTab.HELP), CockpitTab.entries)
         assertEquals(20, StadiaBridgeViewModel.SOFTAP_RECONNECT_TIMEOUT_SEC)

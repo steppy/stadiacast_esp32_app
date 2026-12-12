@@ -44,6 +44,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -80,6 +83,7 @@ import com.example.ui.screens.CockpitScreen
 import com.example.ui.screens.HelpScreen
 import com.example.ui.screens.KonfigurationScreen
 import com.example.ui.theme.CarbonSurface
+import com.example.ui.theme.CarbonSurfaceHigh
 import com.example.ui.theme.HairlineBorder
 import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.SignalCyan
@@ -306,10 +310,24 @@ fun StadiaBridgeApp(
                                 )
                             }
 
-                            Box(
+                            val pullToRefreshState = rememberPullToRefreshState()
+                            PullToRefreshBox(
+                                isRefreshing = state.isSyncing,
+                                onRefresh = viewModel::syncStatus,
+                                state = pullToRefreshState,
+                                indicator = {
+                                    PullToRefreshDefaults.Indicator(
+                                        state = pullToRefreshState,
+                                        isRefreshing = state.isSyncing,
+                                        containerColor = CarbonSurfaceHigh,
+                                        color = StadiaCoral,
+                                        modifier = Modifier.align(Alignment.TopCenter),
+                                    )
+                                },
                                 modifier = Modifier
                                     .weight(1f)
-                                    .fillMaxWidth(),
+                                    .fillMaxWidth()
+                                    .testTag("pull_to_refresh_container"),
                             ) {
                                 when (state.currentTab) {
                                     CockpitTab.COCKPIT -> CockpitScreen(
